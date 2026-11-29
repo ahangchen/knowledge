@@ -80,8 +80,9 @@ function radialAnchors(nodes: SimNode[]): void {
     const rad = d?.y ?? 0;
     n.ax = rad * Math.cos(theta);
     n.ay = rad * Math.sin(theta);
-    n.x = n.ax + (Math.random() - 0.5) * 4;
-    n.y = n.ay + (Math.random() - 0.5) * 4;
+    // 初始画布 800×600，先把节点放在画布中心附近，避免首帧聚在左上角
+    n.x = n.ax + 400 + (Math.random() - 0.5) * 4;
+    n.y = n.ay + 300 + (Math.random() - 0.5) * 4;
   }
 }
 
@@ -96,6 +97,8 @@ export default function GraphView() {
   const [hover, setHover] = useState<string | null>(null);
   const dragRef = useRef<{ id: string; moved: boolean } | null>(null);
   const lastDragMoved = useRef(false);
+  const centerRef = useRef({ x: size.w / 2, y: size.h / 2 });
+  centerRef.current = { x: size.w / 2, y: size.h / 2 };
   const fitted = useRef(false);
   const tfRef = useRef(tf);
   tfRef.current = tf;
@@ -149,19 +152,12 @@ export default function GraphView() {
       )
       .force('charge', forceManyBody<SimNode>().strength((d) => (d.kind === 'root' ? -1400 : d.kind === 'category' ? -520 : -140)))
       .force('collide', forceCollide<SimNode>((d) => d.r + labelWidth(d) / 2 + 6).strength(0.9).iterations(2))
-      .force('ax', forceX<SimNode>((d) => d.ax).strength(0.05))
-      .force('ay', forceY<SimNode>((d) => d.ay).strength(0.05))
-      .force('center', forceCenter(size.w / 2, size.h / 2))
+      .force('ax', forceX<SimNode>((d) => centerRef.current.x + d.ax).strength(0.05))
+      .force('ay', forceY<SimNode>((d) => centerRef.current.y + d.ay).strength(0.05))
+      .force('center', forceCenter<SimNode>(centerRef.current.x, centerRef.current.y))
       .alphaDecay(0.028)
       .on('tick', () => setTick((t) => t + 1));
     simRef.current = sim;
-    // 把锚点平移到画布中心
-    for (const n of sim.nodes()) {
-      n.x = (n.x ?? n.ax) + size.w / 2;
-      n.y = (n.y ?? n.ay) + size.h / 2;
-      n.ax += size.w / 2;
-      n.ay += size.h / 2;
-    }
     sim.alpha(1).restart();
     return () => {
       sim.stop();
