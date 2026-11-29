@@ -1,0 +1,41 @@
+{
+  "name": "knowledge-tree",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "个人知识树网站：知识图谱首页 + 目录抽屉 + 知识点解读文章",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "d3-drag": "^3.0.1",
+    "d3-force": "^3.0.1",
+    "d3-hierarchy": "^3.1.3",
+    "d3-selection": "^3.0.1",
+    "d3-zoom": "^3.0.1",
+    "katex": "^0.19.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.18.7",
+    "rehype-katex": "^7.0.1",
+    "rehype-raw": "^7.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/d3-drag": "^3.0.7",
+    "@types/d3-force": "^3.0.10",
+    "@types/d3-hierarchy": "^3.1.7",
+    "@types/d3-selection": "^3.0.13",
+    "@types/d3-zoom": "^3.0.9",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}

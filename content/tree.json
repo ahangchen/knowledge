@@ -1,0 +1,65 @@
+{
+  "root": {
+    "id": "root",
+    "name": "知识树",
+    "description": "所有知识点的根节点。一级子节点是领域，往下的中间节点是分类归纳，叶子节点是每篇知识点解读。",
+    "children": [
+      {
+        "id": "vlx",
+        "name": "VLX",
+        "color": "ruri",
+        "description": "",
+        "children": []
+      },
+      {
+        "id": "video-world-model",
+        "name": "视频生成与世界模型",
+        "color": "fuji",
+        "description": "",
+        "children": []
+      },
+      {
+        "id": "slam",
+        "name": "SLAM",
+        "color": "asagi",
+        "description": "定位、建图与三维重建。",
+        "children": [
+          {
+            "id": "feedforward-3dgs",
+            "name": "前馈式三维重建与高斯泼溅",
+            "description": "不做逐场景优化，一次前向直接从稀疏视角图像预测 3D 高斯表示的重建方法。",
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "web-frontend",
+        "name": "Web前端",
+        "color": "yamabuki",
+        "description": "",
+        "children": []
+      },
+      {
+        "id": "web-backend",
+        "name": "Web后端",
+        "color": "kohaku",
+        "description": "",
+        "children": []
+      },
+      {
+        "id": "embedded",
+        "name": "嵌入式",
+        "color": "wakatake",
+        "description": "",
+        "children": []
+      },
+      {
+        "id": "multimodal-sensor",
+        "name": "多模态传感器算法",
+        "color": "kurenai",
+        "description": "",
+        "children": []
+      }
+    ]
+  }
+}

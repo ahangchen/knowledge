@@ -1,0 +1,79 @@
+# 站点约定
+
+## 目录
+
+```
+knowledge/
+  content/
+    tree.json                  # 分类树（根 + 一级领域 + 中间分类）
+    articles/<slug>/index.md   # 文章（frontmatter + Markdown）
+    articles/<slug>/images/    # 图片（jpg，单张 ≤ 300KB）
+  src/
+    lib/content.ts             # 构建期加载所有文章与树，生成图谱数据
+    components/                # GraphView（知识图谱）Drawer（目录抽屉）Article（Markdown）Chart（图表）
+    viz/registry.tsx           # 交互式可视化注册表
+    pages/                     # Home / CategoryPage / ArticlePage
+    styles/global.css          # 主题（日本传统色）
+  package.json                 # dev / build / typecheck
+```
+
+## frontmatter 字段
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `title` | 是 | 标题，推荐「方法名：一句话说清楚」 |
+| `slug` | 是 | 与目录名一致 |
+| `parent` | 是 | 所属分类 id，必须是 `tree.json` 里的节点 |
+| `link` | 建议 | 论文链接 |
+| `venue` | 否 | 会议/期刊 + 年份 |
+| `date` | 是 | `YYYY-MM-DD`，用于列表排序 |
+| `authors` | 否 | 作者 |
+| `tags` | 是 | `[a, b]` 形式 |
+| `summary` | 是 | 两到三句摘要，显示在卡片、图谱 tooltip |
+
+frontmatter 只支持 `key: value` 与 `[a, b]` 数组，值可以带引号。
+
+## tree.json
+
+```json
+{
+  "root": {
+    "id": "root",
+    "name": "知识树",
+    "children": [
+      { "id": "slam", "name": "SLAM", "color": "asagi", "children": [
+        { "id": "feedforward-3dgs", "name": "前馈式三维重建与高斯泼溅", "description": "...", "children": [] }
+      ]}
+    ]
+  }
+}
+```
+
+- 一级节点的 `color` 用调色板键名（瑠璃 ruri、藤 fuji、浅葱 asagi、山吹 yamabuki、琥珀 kohaku、若竹 wakatake、紅 kurenai）。
+- 新增中间分类后，不需要改任何代码，构建期自动并入图谱与抽屉。
+
+## Markdown 支持范围
+
+- GFM（表格、任务列表、脚注式删除线）
+- 数学：`$...$` 与 `$$...$$`（KaTeX 渲染）
+- 原生 HTML：`<span data-fact>`、`<div data-viz>`、`<div class="fact-legend">` 等
+- ` ```chart ` JSON 块；其他代码块原样显示
+- 图片 `![图注](./images/xxx.jpg)`
+
+## 构建与验证
+
+```bash
+cd /home/ubuntu/coding/knowledge
+pnpm typecheck        # tsc --noEmit
+pnpm build            # 产出 dist/
+pnpm dev              # http://localhost:5173
+```
+
+验证清单：首页图谱出现新叶子；`/a/<slug>` 公式、图片、chart 正常；左侧抽屉里新文章出现在正确分类下；移动端宽度下抽屉可收起。
+
+## Git
+
+```bash
+git -C /home/ubuntu/coding/knowledge add -A
+git -C /home/ubuntu/coding/knowledge -c user.name=ahangchen -c user.email=cweihang@foxmail.com commit -m "knowledge: add <slug>"
+```
