@@ -386,11 +386,23 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
             </g>
           );
         })}
-        {/* 图例 */}
+        {/* 图例：按文字实际宽度排布，放不下就换行 */}
         {showLegend && (
           <g>
-            {series.map((s, i) => (
-              <g key={i} transform={`translate(${M.left + i * 128}, 14)`}>
+            {series.reduce<{ x: number; y: number; items: { s: (typeof series)[number]; i: number; x: number; y: number }[] }>(
+              (acc, s, i) => {
+                const w = [...String(s.name ?? '')].reduce((a, ch) => a + (/[\u2e80-\uffff]/.test(ch) ? 11.5 : 6.4), 0) + 46;
+                if (acc.x + w > W - M.right && acc.items.length) {
+                  acc.x = M.left;
+                  acc.y += 17;
+                }
+                acc.items.push({ s, i, x: acc.x, y: acc.y });
+                acc.x += w;
+                return acc;
+              },
+              { x: M.left, y: 14, items: [] },
+            ).items.map(({ s, i, x, y }) => (
+              <g key={i} transform={`translate(${x}, ${y})`}>
                 <line x1={0} x2={18} y1={0} y2={0} stroke={colors[i]} strokeWidth={3} strokeDasharray={s.dashed ? '5 4' : undefined} />
                 <text x={24} y={4} fontSize={11.5} fill={NIPPON.aisumicha}>
                   {s.name}

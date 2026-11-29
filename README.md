@@ -35,6 +35,21 @@ docs/
   site-conventions.md        frontmatter / tree.json / 构建验证约定
   article-template.md        文章模板（七问结构）
 scripts/new_article.sh       新建文章骨架
+scripts/audit.mjs           无头浏览器自动审计：文字出框 / 重叠 / 蓝色系 / JS 报错（node scripts/audit.mjs / /a/<slug>）
+scripts/shot.mjs            无头浏览器截图（node scripts/shot.mjs /a/<slug> /tmp/x.png --full）
+```
+
+## 交付前自检
+
+```bash
+pnpm build && node scripts/audit.mjs / /a/<slug> /c/<分类>   # 必须输出「全部通过」
+node scripts/shot.mjs /a/<slug> /tmp/a.png --full             # 逐张看截图
+```
+
+首次需要装浏览器（国内走镜像）：
+
+```bash
+PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright pnpm exec playwright install chromium-headless-shell
 ```
 
 ## 新增一篇解读
