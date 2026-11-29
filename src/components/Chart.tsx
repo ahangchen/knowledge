@@ -398,6 +398,18 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
   return (
     <figure className="viz">
       {spec.title && <div className="viz__title">{spec.title}</div>}
+      {showLegend && (
+        <div className="viz__legend">
+          {series.map((s, i) => (
+            <span key={i}>
+              <svg width="18" height="6" aria-hidden="true">
+                <line x1="0" x2="18" y1="3" y2="3" stroke={colors[i]} strokeWidth="3" strokeDasharray={s.dashed ? '5 4' : undefined} />
+              </svg>
+              {s.name}
+            </span>
+          ))}
+        </div>
+      )}
       <svg viewBox={`0 0 ${W} ${H}`} role="img">
         {/* 网格与坐标轴 */}
         {yticks.map((t) => (
@@ -524,31 +536,6 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
             </g>
           );
         })}
-        {/* 图例：按文字实际宽度排布，放不下就换行 */}
-        {showLegend && (
-          <g>
-            {series.reduce<{ x: number; y: number; items: { s: (typeof series)[number]; i: number; x: number; y: number }[] }>(
-              (acc, s, i) => {
-                const w = [...String(s.name ?? '')].reduce((a, ch) => a + (/[\u2e80-\uffff]/.test(ch) ? 11.5 : 6.4), 0) + 46;
-                if (acc.x + w > W - M.right && acc.items.length) {
-                  acc.x = M.left;
-                  acc.y += 17;
-                }
-                acc.items.push({ s, i, x: acc.x, y: acc.y });
-                acc.x += w;
-                return acc;
-              },
-              { x: M.left, y: 14, items: [] },
-            ).items.map(({ s, i, x, y }) => (
-              <g key={i} transform={`translate(${x}, ${y})`}>
-                <line x1={0} x2={18} y1={0} y2={0} stroke={colors[i]} strokeWidth={3} strokeDasharray={s.dashed ? '5 4' : undefined} />
-                <text x={24} y={4} fontSize={11.5} fill={NIPPON.aisumicha}>
-                  {s.name}
-                </text>
-              </g>
-            ))}
-          </g>
-        )}
       </svg>
       {spec.caption && <p className="viz__caption">{spec.caption}</p>}
     </figure>
