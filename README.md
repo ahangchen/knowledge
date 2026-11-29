@@ -1,10 +1,10 @@
 # 知识树（knowledge）
 
-个人知识树网站。首页是知识图谱（根节点「知识树」，中间节点是分类归纳，叶子节点是每篇知识点解读），左侧是目录树抽屉，点击任意节点跳转到对应页面。浅色主题，颜色克制：全站只用**绿色系**和**橙色系**两个色系（取自 [nipponcolors.com](http://nipponcolors.com/)），外加纸色 / 灰色中性色。主题色 kokikuchinashi（深支子）`#FB9966` 属于橙色系；高亮色 rikancha（璃寛茶）`#616138` 只用于文字高亮。绿色系：常磐 `#1B813E`、緑 `#227D51`、若竹 `#5DAC81`、白緑 `#A8D8B9`；橙色系：代赭 `#A36336`、琥珀 `#CA7A2C`、萱草 `#FC9F4D`、薄柿 `#ECB88A`。
+个人知识树网站。首页是一棵自下而上生长的**知识树**：根节点「知识树」在底部，是树干；一级领域和分类往上是树枝；每篇知识点解读是一片叶子，叶子有绿 / 橙 / 红三色，像树上开花。左侧是目录树抽屉，点击任意节点跳转到对应页面。浅色主题，颜色克制：文章与分类只用**绿色系**和**橙色系**两个色系（取自 [nipponcolors.com](http://nipponcolors.com/)），外加纸色 / 灰色中性色；首页知识树是唯一的例外，树干 / 树枝用褐色（鳶 `#724832`、雀茶 `#8F5A3C`），红叶用赤紅 `#CB4042`。主题色 kokikuchinashi（深支子）`#FB9966` 属于橙色系；高亮色 rikancha（璃寛茶）`#616138` 只用于文字高亮。绿色系：常磐 `#1B813E`、緑 `#227D51`、若竹 `#5DAC81`、白緑 `#A8D8B9`；橙色系：代赭 `#A36336`、琥珀 `#CA7A2C`、萱草 `#FC9F4D`、薄柿 `#ECB88A`。
 
 ## 技术栈
 
-Vite 8 · React 19 · TypeScript · d3-force（知识图谱）· react-router · react-markdown + KaTeX（文章与公式）
+Vite 8 · React 19 · TypeScript · d3-zoom（知识树缩放 / 平移）· react-router · react-markdown + KaTeX（文章与公式）
 
 ## 运行
 
@@ -24,7 +24,7 @@ content/
   articles/<slug>/index.md   文章：frontmatter + Markdown
   articles/<slug>/images/    图片
 src/
-  components/GraphView.tsx   知识图谱（力导向 + 径向锚点，可拖拽 / 缩放 / 悬停高亮路径）
+  components/GraphView.tsx   首页知识树（自下而上的树形布局，可缩放 / 平移 / 悬停高亮枝叶路径）
   components/Drawer.tsx      左侧目录抽屉（可搜索）
   components/Article.tsx     Markdown 渲染（KaTeX、chart 块、data-viz、事实分级标记）
   components/Chart.tsx       chart 块渲染器（line / bars / scatter / flow）
@@ -35,7 +35,7 @@ docs/
   site-conventions.md        frontmatter / tree.json / 构建验证约定
   article-template.md        文章模板（七问结构）
 scripts/new_article.sh       新建文章骨架
-scripts/audit.mjs           无头浏览器自动审计：文字出框 / 重叠 / 节点被遮挡 / 绿橙之外的色系 / JS 报错（node scripts/audit.mjs / /a/<slug>）
+scripts/audit.mjs           无头浏览器自动审计：文字出框 / 重叠 / 节点被遮挡 / 绿橙之外的色系（首页叶子的红色除外）/ JS 报错（node scripts/audit.mjs / /a/<slug>）
 scripts/shot.mjs            无头浏览器截图（node scripts/shot.mjs /a/<slug> /tmp/x.png --full）
 ```
 
@@ -43,6 +43,7 @@ scripts/shot.mjs            无头浏览器截图（node scripts/shot.mjs /a/<sl
 
 ```bash
 pnpm build && node scripts/audit.mjs / /a/<slug> /c/<分类>   # 必须输出「全部通过」
+node scripts/shot.mjs / /tmp/home.png --wait 2500           # 首页知识树（等字体加载后的自动适配）
 node scripts/shot.mjs /a/<slug> /tmp/a.png --full             # 整页截图
 node scripts/shot.mjs /a/<slug> x --each-viz /tmp/viz        # 每个 figure.viz 单独截一张
 ```

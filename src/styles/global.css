@@ -514,14 +514,14 @@ button {
   margin-bottom: 36px;
 }
 
-/* ---------------- 图谱 ---------------- */
+/* ---------------- 知识图谱（一棵自下而上生长的树） ---------------- */
 .graph {
   position: absolute;
   inset: 0;
   overflow: hidden;
   background:
-    radial-gradient(circle at 20% 10%, rgba(251, 153, 102, 0.08), transparent 45%),
-    radial-gradient(circle at 85% 90%, rgba(97, 97, 56, 0.08), transparent 45%),
+    radial-gradient(circle at 50% 100%, rgba(251, 153, 102, 0.1), transparent 42%),
+    radial-gradient(circle at 20% 10%, rgba(97, 97, 56, 0.07), transparent 45%),
     var(--bg);
 }
 .graph svg {
@@ -529,47 +529,70 @@ button {
   width: 100%;
   height: 100%;
   cursor: grab;
+  touch-action: none;
 }
 .graph svg:active {
   cursor: grabbing;
 }
+/* 枝条：颜色与粗细由内联样式给出（树干 / 树枝 / 细枝） */
 .graph__link {
-  stroke: var(--border);
-  stroke-width: 1.2;
-  transition:
-    stroke 0.15s ease,
-    opacity 0.15s ease;
-}
-.graph__link--hot {
-  stroke: var(--primary);
-  stroke-width: 2.4;
+  fill: none;
+  stroke-linecap: round;
+  transition: opacity 0.15s ease;
 }
 .graph__link--dim {
-  opacity: 0.18;
+  opacity: 0.2;
 }
 .graph__node {
   cursor: pointer;
   transition: opacity 0.18s ease;
+  outline: none;
 }
 .graph__node--dim {
-  opacity: 0.22;
+  opacity: 0.25;
 }
-.graph__node circle {
+/* 主圆（树干 / 树枝）与叶子 / 花瓣用底色描边，和背景分开；悬停 / 高亮时换成墨色描边 */
+.graph__body,
+.graph__petal {
   stroke: var(--surface);
-  stroke-width: 2.5;
-  transition: stroke 0.15s ease;
+  stroke-width: 2;
+  transition: stroke 0.15s ease, stroke-width 0.15s ease;
 }
-.graph__node:hover circle {
-  stroke: var(--primary);
+.graph__node--category > .graph__body,
+.graph__node--root > .graph__body {
+  stroke: var(--bg);
 }
-.graph__node--hot circle {
+.graph__petal {
+  stroke-width: 1;
+}
+.graph__node:hover > .graph__body,
+.graph__node:hover .graph__leaf,
+.graph__node--hot > .graph__body,
+.graph__node--hot .graph__leaf {
+  stroke: var(--text);
+  stroke-width: 2.4;
+}
+.graph__node:hover .graph__petal,
+.graph__node--hot .graph__petal {
+  stroke: var(--text);
+  stroke-width: 1.3;
+}
+.graph__node:focus-visible > .graph__body {
   stroke: var(--primary);
   stroke-width: 3;
+}
+/* 芽：还没有文章的分类，枝头点一个所属领域叶子色的圆心 */
+.graph__bud {
+  stroke: var(--surface);
+  stroke-width: 1.2;
+  pointer-events: none;
+}
+.graph__bud-core {
+  pointer-events: none;
 }
 .graph__label {
   font-size: 12.5px;
   fill: var(--text-2);
-  text-anchor: middle;
   pointer-events: none;
   paint-order: stroke;
   stroke: var(--bg);
@@ -580,11 +603,26 @@ button {
   font-family: var(--font-serif);
   font-size: 15px;
   font-weight: 700;
-  fill: #fffffb;
+  fill: #724832; /* 鳶，和树干同色 */
+  text-anchor: middle;
+  letter-spacing: 0.08em;
   stroke: none;
 }
+.graph__label--cat {
+  fill: #724832; /* 鳶，和树枝同色 */
+}
+.graph__label--side {
+  text-anchor: start;
+}
+.graph__label--above,
+.graph__label--leaf {
+  text-anchor: middle;
+}
+.graph__label--leaf {
+  fill: var(--text-2);
+}
 .graph__badge {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
   fill: #fffffb;
   pointer-events: none;
@@ -631,21 +669,35 @@ button {
   padding: 12px 14px;
   font-size: 12.5px;
   display: grid;
-  grid-template-columns: auto auto;
-  gap: 6px 18px;
+  grid-template-columns: auto;
+  gap: 7px 0;
+  max-width: 340px;
   box-shadow: var(--shadow);
 }
 .graph__legend div {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   color: var(--text-2);
+  line-height: 1.4;
 }
 .graph__legend i {
-  width: 10px;
-  height: 10px;
+  flex: none;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   display: inline-block;
+}
+.graph__legend .graph__legend-branch {
+  width: 18px;
+  height: 5px;
+  border-radius: 3px;
+  background: #724832;
+}
+.graph__legend .graph__legend-bud {
+  width: 13px;
+  height: 13px;
+  background: radial-gradient(circle at center, #fcfaf2 0 2px, var(--bud, #5dac81) 2.4px 4.6px, #8f5a3c 5px 100%);
 }
 
 .graph__tools {

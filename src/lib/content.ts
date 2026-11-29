@@ -12,17 +12,23 @@ import { CATEGORY_FALLBACKS, deepAccent, resolveColor } from './nippon';
 
 export type NodeKind = 'root' | 'category' | 'article';
 
+/** 首页知识图谱里叶子的颜色：绿 / 橙 / 红（写在 tree.json 一级节点的 `leaf` 字段上，往下继承） */
+export type LeafTone = 'green' | 'orange' | 'red';
+
 export interface CategoryRaw {
   id: string;
   name: string;
   description?: string;
   color?: string;
+  leaf?: LeafTone;
   children?: CategoryRaw[];
 }
 
 export interface Category extends CategoryRaw {
   children: Category[];
   depth: number;
+  /** 所属领域的叶子色（自身没写则继承父级，根默认绿） */
+  leafTone: LeafTone;
   hex: string;
   /** 可作文字颜色的深色版本（分类色太浅时取同色系深色） */
   ink: string;
@@ -57,9 +63,10 @@ export interface GraphNode {
   kind: NodeKind;
   depth: number;
   hex: string;
-    parentId?: string;
+  parentId?: string;
   route: string;
   summary?: string;
+  leaf: LeafTone;
 }
 
 export interface GraphLink {
@@ -126,6 +133,7 @@ function normalizeCategory(
   parentId: string | undefined,
   fallbackIndex: number,
   out: Map<string, Category>,
+  parentTone: LeafTone,
 ): Category {
   const colorKey = node.color ?? CATEGORY_FALLBACKS[fallbackIndex % CATEGORY_FALLBACKS.length];
   const cat: Category = {
@@ -137,17 +145,18 @@ function normalizeCategory(
     ink: '',
     parentId,
     articleCount: 0,
+    leafTone: node.leaf ?? parentTone,
   };
   cat.ink = deepAccent(cat.hex);
   out.set(cat.id, cat);
   cat.children = (node.children ?? []).map((child, i) =>
-    normalizeCategory(child, depth + 1, cat.id, i, out),
+    normalizeCategory(child, depth + 1, cat.id, i, out, cat.leafTone),
   );
   return cat;
 }
 
 export const categories = new Map<string, Category>();
-export const tree: Category = normalizeCategory(treeJson.root as CategoryRaw, 0, undefined, 0, categories);
+export const tree: Category = normalizeCategory(treeJson.root as CategoryRaw, 0, undefined, 0, categories, 'green');
 
 export const articles: Article[] = Object.entries(articleFiles)
   .map(([path, raw]) => {
@@ -210,6 +219,7 @@ for (const cat of preOrder(tree)) {
     parentId: cat.parentId,
     route: cat.id === tree.id ? '/' : `/c/${cat.id}`,
     summary: cat.description,
+    leaf: cat.leafTone,
   });
   if (cat.parentId) graphLinks.push({ source: cat.parentId, target: cat.id });
 }
@@ -226,6 +236,7 @@ for (const a of articles) {
     parentId: parent.id,
     route: `/a/${a.slug}`,
     summary: a.summary,
+    leaf: parent.leafTone,
   });
   graphLinks.push({ source: parent.id, target: a.slug });
   articleParentIds.add(parent.id);

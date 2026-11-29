@@ -10,7 +10,7 @@ knowledge/
     articles/<slug>/images/    # 图片（jpg，单张 ≤ 300KB）
   src/
     lib/content.ts             # 构建期加载所有文章与树，生成图谱数据
-    components/                # GraphView（知识图谱）Drawer（目录抽屉）Article（Markdown）Chart（图表）
+    components/                # GraphView（首页知识树）Drawer（目录抽屉）Article（Markdown）Chart（图表）
     viz/registry.tsx           # 交互式可视化注册表
     pages/                     # Home / CategoryPage / ArticlePage
     styles/global.css          # 主题（日本传统色）
@@ -41,7 +41,7 @@ frontmatter 只支持 `key: value` 与 `[a, b]` 数组，值可以带引号。
     "id": "root",
     "name": "知识树",
     "children": [
-      { "id": "slam", "name": "SLAM", "color": "midori", "children": [
+      { "id": "slam", "name": "SLAM", "color": "midori", "leaf": "green", "children": [
         { "id": "feedforward-3dgs", "name": "前馈式三维重建与高斯泼溅", "description": "...", "children": [] }
       ]}
     ]
@@ -49,7 +49,9 @@ frontmatter 只支持 `key: value` 与 `[a, b]` 数组，值可以带引号。
 }
 ```
 
-- 一级节点的 `color` 用调色板键名，全站只有绿色系和橙色系：VLX 常磐 `tokiwa`、视频生成与世界模型 白緑 `byakuroku`、SLAM 緑 `midori`、嵌入式 若竹 `wakatake`（绿色系）；Web前端 萱草 `kanzo`、Web后端 代赭 `taisya`、多模态传感器算法 琥珀 `kohaku`（橙色系）。文章叶子统一用主题色 `kokikuchinashi`，根节点用高亮色 `rikancha`。新增分类从这两个色系里取，不要引入其他颜色。
+- 一级节点的 `color` 用调色板键名，用在抽屉和分类页上，只有绿色系和橙色系：VLX 常磐 `tokiwa`、视频生成与世界模型 白緑 `byakuroku`、SLAM 緑 `midori`、嵌入式 若竹 `wakatake`（绿色系）；Web前端 萱草 `kanzo`、Web后端 代赭 `taisya`、多模态传感器算法 琥珀 `kohaku`（橙色系）。新增分类从这两个色系里取，不要引入其他颜色。
+- 一级节点的 `leaf` 是首页知识树里这个领域叶子的颜色：`green`（若竹）/ `orange`（萱草）/ `red`（赤紅），子分类和文章往下继承。目前 VLX、视频生成与世界模型、SLAM、嵌入式是 `green`，Web前端、Web后端是 `orange`，多模态传感器算法是 `red`。
+- 首页知识树是全站唯一用褐色的地方：树干、一级与中间分类节点用鳶 `#724832` / 雀茶 `#8F5A3C`，连线也是树枝色；文章是叶子（绿色画成叶子，橙色 / 红色画成小花）；还没有文章的分类，枝头用所属领域的叶子色点一个「芽」。
 - 分类色作为文字颜色时用 `cat.ink`（`deepAccent()` 会在分类色太浅时换成同色系的深色），不要直接用 `cat.hex`。
 - 新增中间分类后，不需要改任何代码，构建期自动并入图谱与抽屉。
 
@@ -70,7 +72,7 @@ pnpm build            # 产出 dist/
 pnpm dev              # http://localhost:5173
 ```
 
-验证清单：首页图谱出现新叶子；`/a/<slug>` 公式、图片、chart 正常；左侧抽屉里新文章出现在正确分类下；移动端宽度下抽屉可收起；`node scripts/audit.mjs` 必须输出「全部通过」（无文字出框 / 重叠、无绿色橙色之外的色系、无节点被图例遮挡、无 JS 报错），再逐张截图确认 flow 文字不出框、交互演示底图可辨认。
+验证清单：首页知识树出现新叶子（挂在所属分类上方，颜色跟随领域的 `leaf`）；`/a/<slug>` 公式、图片、chart 正常；左侧抽屉里新文章出现在正确分类下；移动端宽度下抽屉可收起；`node scripts/audit.mjs` 必须输出「全部通过」（无文字出框 / 重叠、无绿色橙色之外的色系（首页叶子的红色除外）、无节点被图例遮挡、无 JS 报错），再逐张截图确认 flow 文字不出框、交互演示底图可辨认。
 
 ## Git
 

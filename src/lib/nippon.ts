@@ -1,7 +1,8 @@
 /**
  * 日本传统色（nipponcolors.com）调色板。
- * 只用两个色系：绿色系与橙色系（含主题色 kokikuchinashi），高亮色 rikancha 为橄榄色中性色，其余为纸色 / 灰色中性色。
- * 不要加入蓝色、紫色、红色、黄色等其他色系。
+ * 文章与分类只用两个色系：绿色系与橙色系（含主题色 kokikuchinashi），高亮色 rikancha 为橄榄色中性色，其余为纸色 / 灰色中性色。
+ * 首页知识图谱是唯一的例外：树干 / 树枝用褐色（鳶、雀茶，色相仍在橙色段），叶子有绿 / 橙 / 红三色（赤紅）。
+ * 不要加入蓝色、紫色、黄色等其他色系。
  */
 export const NIPPON = {
   // 高亮
@@ -26,7 +27,15 @@ export const NIPPON = {
   kokikuchinashi: '#FB9966', // 深支子（主题色）
   kanzo: '#FC9F4D', // 萱草
   usugaki: '#ECB88A', // 薄柿（淡色底）
+  // 树干 / 树枝（仅首页知识图谱，色相 21–22°，是橙色系的深褐一端）
+  tobi: '#724832', // 鳶（树干）
+  suzumecha: '#8F5A3C', // 雀茶（树枝）
+  // 红色（仅首页知识图谱的叶子）
+  akabeni: '#CB4042', // 赤紅
 } as const;
+
+/** 首页知识图谱里叶子的颜色（tree.json 一级节点的 `leaf` 字段） */
+export const LEAF_TONES = { green: 'wakatake', orange: 'kanzo', red: 'akabeni' } as const;
 
 export type NipponKey = keyof typeof NIPPON;
 
@@ -49,6 +58,9 @@ export const NIPPON_NAMES: Record<NipponKey, { jp: string; romaji: string }> = {
   kohaku: { jp: '琥珀', romaji: 'KOHAKU' },
   kanzo: { jp: '萱草', romaji: 'KANZO' },
   usugaki: { jp: '薄柿', romaji: 'USUGAKI' },
+  tobi: { jp: '鳶', romaji: 'TOBI' },
+  suzumecha: { jp: '雀茶', romaji: 'SUZUMECHA' },
+  akabeni: { jp: '赤紅', romaji: 'AKABENI' },
 };
 
 /** 分类没有指定颜色时，按顺序轮换使用的配色。 */

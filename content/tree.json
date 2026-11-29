@@ -8,6 +8,7 @@
         "id": "vlx",
         "name": "VLX",
         "color": "tokiwa",
+        "leaf": "green",
         "description": "",
         "children": []
       },
@@ -15,6 +16,7 @@
         "id": "video-world-model",
         "name": "视频生成与世界模型",
         "color": "byakuroku",
+        "leaf": "green",
         "description": "",
         "children": []
       },
@@ -22,6 +24,7 @@
         "id": "slam",
         "name": "SLAM",
         "color": "midori",
+        "leaf": "green",
         "description": "定位、建图与三维重建。",
         "children": [
           {
@@ -36,6 +39,7 @@
         "id": "web-frontend",
         "name": "Web前端",
         "color": "kanzo",
+        "leaf": "orange",
         "description": "",
         "children": []
       },
@@ -43,6 +47,7 @@
         "id": "web-backend",
         "name": "Web后端",
         "color": "taisya",
+        "leaf": "orange",
         "description": "",
         "children": []
       },
@@ -50,6 +55,7 @@
         "id": "embedded",
         "name": "嵌入式",
         "color": "wakatake",
+        "leaf": "green",
         "description": "",
         "children": []
       },
@@ -57,6 +63,7 @@
         "id": "multimodal-sensor",
         "name": "多模态传感器算法",
         "color": "kohaku",
+        "leaf": "red",
         "description": "",
         "children": []
       }

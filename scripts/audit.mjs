@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 无头浏览器自动审计：SVG 文字出框 / 节点文字重叠 / 绿色与橙色色系之外的高饱和颜色 / JS 报错。
+// 无头浏览器自动审计：SVG 文字出框 / 节点文字重叠 / 绿色与橙色色系之外的高饱和颜色（首页知识图谱的叶子允许红色）/ JS 报错。
 // 用法：node scripts/audit.mjs <路径...>   例：node scripts/audit.mjs / /a/compactsplat-2026 /c/slam
 import { chromium } from 'playwright';
 
@@ -14,8 +14,8 @@ try {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`http://localhost:5173${p}`, { wait: 'networkidle', timeout: 30000 });
     await page.waitForTimeout(2500);
-    // 知识图谱要等力导向布局收敛后的自动适配完成
-    if (await page.locator('.graph').count()) await page.waitForTimeout(4000);
+    // 知识图谱等字体加载后的自动适配动画结束
+    if (await page.locator('.graph').count()) await page.waitForTimeout(1500);
     const r = await page.evaluate(() => {
       const out = { overflow: [], overlap: [], blue: [] }; // blue 字段名沿用，含义是「色系之外的颜色」
       // 1. flow 图文字出框：同一 <g> 内 text 的包围盒必须在 rect 内
@@ -47,15 +47,17 @@ try {
           }
       }
       // 3. 配色：站点只用绿色系与橙色系。高饱和度且色相不在这两段内的颜色都报出来
-      //    橙色 14–34°，绿色 55–175°（含橄榄色高亮 rikancha）；纸色 / 灰色等低饱和中性色不限制
+      //    橙色 14–34°（树干 / 树枝的褐色也在这一段），绿色 55–175°（含橄榄色高亮 rikancha）；纸色 / 灰色等低饱和中性色不限制
+      //    例外：首页知识图谱（.graph 内）的叶子按用户要求有绿 / 橙 / 红三色，红色 345–8° 只在那里放行
       const hueOf = (r, g, b) => {
         const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
         if (!d) return null;
         return { h: (((mx === r ? (g - b) / d : mx === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360), sat: d / mx };
       };
-      const offPalette = (r, g, b) => {
+      const offPalette = (r, g, b, allowRed = false) => {
         const c = hueOf(r, g, b);
         if (!c || c.sat < 0.3) return false;
+        if (allowRed && (c.h >= 345 || c.h <= 8)) return false;
         return !((c.h >= 14 && c.h <= 34) || (c.h >= 55 && c.h <= 175));
       };
       const seen = new Set();
@@ -66,7 +68,7 @@ try {
           const m = v.match(/rgba?\(([^)]+)\)/);
           if (!m) continue;
           const [r, g, b] = m[1].split(/[ ,/]+/).map(Number);
-          if (offPalette(r, g, b)) {
+          if (offPalette(r, g, b, !!el.closest('.graph'))) {
             const key = `${prop}:${v}`;
             if (!seen.has(key)) {
               seen.add(key);
