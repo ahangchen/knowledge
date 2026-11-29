@@ -16,16 +16,17 @@ export const NIPPON = {
   sunezumi: '#787D7B', // 素鼠（弱化文字）
   shironezumi: '#BDC0BA', // 白鼠（分割线 / 边框）
   haizakura: '#D7C4BB', // 灰桜
-  // 分类配色
-  ruri: '#005CAF', // 瑠璃
-  fuji: '#8B81C3', // 藤
-  asagi: '#33A6B8', // 浅葱
+  // 分类配色：绿色系为主（用户要求不用蓝色系）
+  tokiwa: '#1B813E', // 常磐
+  midori: '#227D51', // 緑
+  moegi: '#7BA23F', // 萌黄（另见下）
+  yanagizome: '#91AD70', // 柳染
+  chitosemidori: '#36563C', // 千歳緑
   yamabuki: '#FFB11B', // 山吹
   kohaku: '#CA7A2C', // 琥珀
   wakatake: '#5DAC81', // 若竹
   kurenai: '#CB1B45', // 紅
-  gunjyo: '#51A8DD', // 群青
-  moegi: '#7BA23F', // 萌黄
+  byakuroku: '#A8D8B9', // 白緑
 } as const;
 
 export type NipponKey = keyof typeof NIPPON;
@@ -42,28 +43,29 @@ export const NIPPON_NAMES: Record<NipponKey, { jp: string; romaji: string }> = {
   sunezumi: { jp: '素鼠', romaji: 'SUNEZUMI' },
   shironezumi: { jp: '白鼠', romaji: 'SHIRONEZUMI' },
   haizakura: { jp: '灰桜', romaji: 'HAIZAKURA' },
-  ruri: { jp: '瑠璃', romaji: 'RURI' },
-  fuji: { jp: '藤', romaji: 'FUJI' },
-  asagi: { jp: '浅葱', romaji: 'ASAGI' },
+  tokiwa: { jp: '常磐', romaji: 'TOKIWA' },
+  midori: { jp: '緑', romaji: 'MIDORI' },
+  moegi: { jp: '萌黄', romaji: 'MOEGI' },
+  yanagizome: { jp: '柳染', romaji: 'YANAGIZOME' },
+  chitosemidori: { jp: '千歳緑', romaji: 'CHITOSEMIDORI' },
   yamabuki: { jp: '山吹', romaji: 'YAMABUKI' },
   kohaku: { jp: '琥珀', romaji: 'KOHAKU' },
   wakatake: { jp: '若竹', romaji: 'WAKATAKE' },
   kurenai: { jp: '紅', romaji: 'KURENAI' },
-  gunjyo: { jp: '群青', romaji: 'GUNJYO' },
-  moegi: { jp: '萌黄', romaji: 'MOEGI' },
+  byakuroku: { jp: '白緑', romaji: 'BYAKUROKU' },
 };
 
 /** 分类没有指定颜色时，按顺序轮换使用的配色。 */
 export const CATEGORY_FALLBACKS: NipponKey[] = [
-  'ruri',
-  'fuji',
-  'asagi',
+  'tokiwa',
+  'moegi',
+  'midori',
   'yamabuki',
   'kohaku',
-  'wakatake',
+  'yanagizome',
   'kurenai',
-  'gunjyo',
-  'moegi',
+  'chitosemidori',
+  'byakuroku',
 ];
 
 /** 把颜色键（调色板键名或 #hex）解析成 hex。 */

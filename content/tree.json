@@ -7,21 +7,21 @@
       {
         "id": "vlx",
         "name": "VLX",
-        "color": "ruri",
+        "color": "tokiwa",
         "description": "",
         "children": []
       },
       {
         "id": "video-world-model",
         "name": "视频生成与世界模型",
-        "color": "fuji",
+        "color": "moegi",
         "description": "",
         "children": []
       },
       {
         "id": "slam",
         "name": "SLAM",
-        "color": "asagi",
+        "color": "midori",
         "description": "定位、建图与三维重建。",
         "children": [
           {

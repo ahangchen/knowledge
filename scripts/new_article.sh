@@ -38,7 +38,7 @@ tags: []
 summary: ""
 ---
 
-<div class="fact-legend"></div>
+
 
 ## 1. Research Problem
 

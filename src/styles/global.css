@@ -976,7 +976,7 @@ button {
   border-bottom-color: var(--primary);
 }
 .fact--prior {
-  border-bottom-color: #005caf;
+  border-bottom-color: #1b813e;
 }
 .fact--infer {
   border-bottom: 2px dotted var(--highlight);
@@ -1010,7 +1010,7 @@ button {
   border-bottom: 3px solid var(--primary);
 }
 .fact-legend .k-prior {
-  border-bottom: 3px solid #005caf;
+  border-bottom: 3px solid #1b813e;
 }
 .fact-legend .k-infer {
   border-bottom: 3px dotted var(--highlight);
@@ -1087,6 +1087,14 @@ button {
   font-size: 15px;
   margin-left: 4px;
   font-variant-numeric: tabular-nums;
+}
+.viz__scroll {
+  overflow-x: auto;
+}
+/* flow 图列多时不强行缩小，保证字号可读，窄屏横向滚动 */
+.viz__scroll svg {
+  min-width: 900px;
+  max-width: none;
 }
 .viz canvas {
   width: 100%;

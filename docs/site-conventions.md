@@ -41,7 +41,7 @@ frontmatter 只支持 `key: value` 与 `[a, b]` 数组，值可以带引号。
     "id": "root",
     "name": "知识树",
     "children": [
-      { "id": "slam", "name": "SLAM", "color": "asagi", "children": [
+      { "id": "slam", "name": "SLAM", "color": "midori", "children": [
         { "id": "feedforward-3dgs", "name": "前馈式三维重建与高斯泼溅", "description": "...", "children": [] }
       ]}
     ]
@@ -49,7 +49,7 @@ frontmatter 只支持 `key: value` 与 `[a, b]` 数组，值可以带引号。
 }
 ```
 
-- 一级节点的 `color` 用调色板键名（瑠璃 ruri、藤 fuji、浅葱 asagi、山吹 yamabuki、琥珀 kohaku、若竹 wakatake、紅 kurenai）。
+- 一级节点的 `color` 用调色板键名，绿色系为主：VLX 常磐 `tokiwa`、视频生成与世界模型 萌黄 `moegi`、SLAM 緑 `midori`、Web前端 山吹 `yamabuki`、Web后端 琥珀 `kohaku`、嵌入式 若竹 `wakatake`、多模态传感器算法 紅 `kurenai`。新增分类从 `yanagizome`、`chitosemidori`、`byakuroku` 里取。站点不使用蓝色系颜色。
 - 新增中间分类后，不需要改任何代码，构建期自动并入图谱与抽屉。
 
 ## Markdown 支持范围
@@ -69,7 +69,7 @@ pnpm build            # 产出 dist/
 pnpm dev              # http://localhost:5173
 ```
 
-验证清单：首页图谱出现新叶子；`/a/<slug>` 公式、图片、chart 正常；左侧抽屉里新文章出现在正确分类下；移动端宽度下抽屉可收起。
+验证清单：首页图谱出现新叶子；`/a/<slug>` 公式、图片、chart 正常；左侧抽屉里新文章出现在正确分类下；移动端宽度下抽屉可收起；逐张截图确认 flow 文字不出框、交互演示底图可辨认、页面没有蓝色系颜色。
 
 ## Git
 

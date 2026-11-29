@@ -5,7 +5,7 @@
  * 详见 src/lib/chart-spec.md
  */
 import { useMemo } from 'react';
-import { NIPPON, resolveColor } from '../lib/nippon';
+import { NIPPON, resolveColor, alpha } from '../lib/nippon';
 
 export interface SeriesSpec {
   name?: string;
@@ -37,12 +37,12 @@ export interface ChartSpec {
   y?: { label?: string; domain?: [number, number]; ticks?: number[] };
   series?: SeriesSpec[];
   marks?: MarkSpec[];
-  nodes?: { id: string; label: string; sub?: string; color?: string }[];
+  nodes?: { id: string; label: string; sub?: string; color?: string; col?: number }[];
   edges?: [string, string][];
   legend?: boolean;
 }
 
-const PALETTE = ['rikancha', 'kokikuchinashi', 'ruri', 'asagi', 'yamabuki', 'kurenai', 'fuji', 'wakatake', 'kohaku'];
+const PALETTE = ['rikancha', 'kokikuchinashi', 'tokiwa', 'yamabuki', 'midori', 'kurenai', 'moegi', 'kohaku', 'yanagizome'];
 
 const M = { top: 34, right: 22, bottom: 46, left: 58 };
 
@@ -57,6 +57,25 @@ function niceTicks(min: number, max: number, count = 5): number[] {
   const out: number[] = [];
   for (let v = start; v <= max + 1e-9; v += step) out.push(+v.toFixed(10));
   return out;
+}
+
+/** 按显示宽度换行：CJK / 全角字符算 1 个单位，其余算 0.55 个单位。 */
+function wrapText(text: string, maxUnits: number): string[] {
+  const lines: string[] = [];
+  let cur = '';
+  let w = 0;
+  for (const ch of String(text)) {
+    const u = /[\u2e80-\uffff]/.test(ch) ? 1 : 0.55;
+    if (w + u > maxUnits && cur) {
+      lines.push(cur);
+      cur = '';
+      w = 0;
+    }
+    cur += ch;
+    w += u;
+  }
+  if (cur) lines.push(cur);
+  return lines;
 }
 
 function fmt(v: number): string {
@@ -130,8 +149,8 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
     const nodes = spec.nodes ?? [];
     const edges = spec.edges ?? [];
     const layer = new Map<string, number>();
-    for (const n of nodes) layer.set(n.id, 0);
-    // 最长路径分层
+    for (const n of nodes) layer.set(n.id, n.col ?? 0);
+    // 未显式指定列（col）的节点按最长路径分层
     for (let it = 0; it < nodes.length; it++) {
       for (const [s, t] of edges) {
         if (layer.get(t)! < layer.get(s)! + 1) layer.set(t, layer.get(s)! + 1);
@@ -143,32 +162,42 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
       (layers[l] ??= []).push(n.id);
     }
     const byId = new Map(nodes.map((n) => [n.id, n]));
-    return { layers, byId, edges, nodeH: 50, nodeW: 132 };
+    return { layers, byId, edges };
   }, [spec]);
 
   if (spec.type === 'flow' && flow) {
     const nCols = Math.max(1, flow.layers.length);
+    const gapX = 34;
+    const gapY = 18;
+    const nodeW = 150;
+    // 画布宽度由列数决定，保证每个节点都放得下文字
+    const FW = spec.width ?? M.left + M.right + nCols * nodeW + (nCols - 1) * gapX;
+    const box = new Map<string, { lines: string[]; sub: string[]; h: number }>();
+    for (const n of flow.byId.values()) {
+      const lines = wrapText(n.label, 9);
+      const sub = n.sub ? wrapText(n.sub, 12) : [];
+      const h = 12 + lines.length * 17 + (sub.length ? 6 + sub.length * 14 : 0) + 10;
+      box.set(n.id, { lines, sub, h });
+    }
     const maxRows = Math.max(1, ...flow.layers.map((l) => l.length));
-    const gapX = 48;
-    const nodeW = Math.min(flow.nodeW, (W - M.left - M.right - gapX * (nCols - 1)) / nCols);
-    const colW = (W - M.left - M.right - gapX * (nCols - 1)) / nCols;
-    const gapY = 22;
-    const FH = Math.max(H, M.top + M.bottom + maxRows * flow.nodeH + (maxRows - 1) * gapY);
+    const FH = Math.max(spec.height ?? 0, M.top + M.bottom + maxRows * 70 + (maxRows - 1) * gapY);
     const pos = new Map<string, { x: number; y: number }>();
     flow.layers.forEach((col, ci) => {
-      const rows = col.length;
-      const total = rows * flow.nodeH + (rows - 1) * gapY;
-      const startY = M.top + (FH - M.top - M.bottom - total) / 2;
-      col.forEach((id, ri) => {
-        pos.set(id, { x: M.left + ci * (colW + gapX), y: startY + ri * (flow.nodeH + gapY) });
+      const total = col.reduce((acc, id) => acc + box.get(id)!.h, 0) + (col.length - 1) * gapY;
+      let y = M.top + Math.max(0, (FH - M.top - M.bottom - total) / 2);
+      const x = M.left + ci * (nodeW + gapX);
+      col.forEach((id) => {
+        pos.set(id, { x, y });
+        y += box.get(id)!.h + gapY;
       });
     });
     return (
       <figure className="viz">
         {spec.title && <div className="viz__title">{spec.title}</div>}
-        <svg viewBox={`0 0 ${W} ${FH}`} role="img">
+        <div className="viz__scroll">
+        <svg viewBox={`0 0 ${FW} ${FH}`} role="img">
           <defs>
-            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M 0 0 L 10 5 L 0 10 z" fill={NIPPON.sunezumi} />
             </marker>
           </defs>
@@ -177,27 +206,37 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
             const b = pos.get(t);
             if (!a || !b) return null;
             const x1 = a.x + nodeW;
-            const y1 = a.y + flow.nodeH / 2;
+            const y1 = a.y + box.get(s)!.h / 2;
             const x2 = b.x;
-            const y2 = b.y + flow.nodeH / 2;
+            const y2 = b.y + box.get(t)!.h / 2;
             const cx = (x1 + x2) / 2;
-            return <path key={i} d={`M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}`} fill="none" stroke={NIPPON.sunezumi} strokeWidth={1.4} markerEnd="url(#arrow)" />;
+            return <path key={i} d={`M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}`} fill="none" stroke={NIPPON.sunezumi} strokeWidth={1.4} markerEnd="url(#flow-arrow)" />;
           })}
           {flow.layers.flatMap((col) =>
             col.map((id) => {
               const n = flow.byId.get(id)!;
               const p = pos.get(id)!;
-              const fill = resolveColor(n.color, NIPPON.gofun);
-              const textColor = n.color && !['gofun', 'shironeri', 'torinoko'].includes(n.color) ? '#fffffb' : NIPPON.sumi;
+              const bx = box.get(id)!;
+              const tinted = !!n.color;
+              const fill = tinted ? alpha(resolveColor(n.color), 0.16) : NIPPON.gofun;
+              const stroke = tinted ? resolveColor(n.color) : NIPPON.shironezumi;
               return (
                 <g key={id}>
-                  <rect x={p.x} y={p.y} width={nodeW} height={flow.nodeH} rx={8} fill={fill} stroke={n.color ? 'none' : NIPPON.shironezumi} strokeWidth={1} />
-                  <text x={p.x + nodeW / 2} y={p.y + (n.sub ? 22 : 30)} textAnchor="middle" fontSize={12.5} fontWeight={600} fill={textColor}>
-                    {n.label}
+                  <rect x={p.x} y={p.y} width={nodeW} height={bx.h} rx={8} fill={fill} stroke={stroke} strokeWidth={tinted ? 1.6 : 1} />
+                  <text x={p.x + nodeW / 2} y={p.y + 12 + 13} textAnchor="middle" fontSize={13} fontWeight={600} fill={NIPPON.sumi}>
+                    {bx.lines.map((l, i) => (
+                      <tspan key={i} x={p.x + nodeW / 2} dy={i ? 17 : 0}>
+                        {l}
+                      </tspan>
+                    ))}
                   </text>
-                  {n.sub && (
-                    <text x={p.x + nodeW / 2} y={p.y + 38} textAnchor="middle" fontSize={10.5} fill={textColor} opacity={0.85}>
-                      {n.sub}
+                  {bx.sub.length > 0 && (
+                    <text x={p.x + nodeW / 2} y={p.y + 12 + bx.lines.length * 17 + 6 + 11} textAnchor="middle" fontSize={11} fill={tinted ? NIPPON.aisumicha : NIPPON.sunezumi}>
+                      {bx.sub.map((l, i) => (
+                        <tspan key={i} x={p.x + nodeW / 2} dy={i ? 14 : 0}>
+                          {l}
+                        </tspan>
+                      ))}
                     </text>
                   )}
                 </g>
@@ -205,6 +244,7 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
             }),
           )}
         </svg>
+        </div>
         {spec.caption && <p className="viz__caption">{spec.caption}</p>}
       </figure>
     );

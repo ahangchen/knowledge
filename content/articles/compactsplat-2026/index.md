@@ -78,25 +78,22 @@ CompactSplat 盯上的是这些前馈方法在「基元分配」上的两个毛�
 {
   "type": "flow",
   "title": "CompactSplat Pipeline（按论文 Figure 2 与附录 A.2 重绘）",
-  "height": 420,
-  "nodes": [
-    { "id": "in", "label": "输入", "sub": "2 张 256² 图 + 位姿" },
-    { "id": "mv", "label": "多视角分支", "sub": "Swin ×6 + 代价体 64²×128" },
-    { "id": "sv", "label": "单视角分支", "sub": "Depth Anything V2" },
-    { "id": "unet", "label": "拼接 → U-Net", "sub": "深度候选 → softmax 期望" },
-    { "id": "attr", "label": "DPT 上采样 + 属性头", "sub": "深度 256²，属性场 A_base" },
-    { "id": "pyr", "label": "属性尺度空间", "sub": "A₀ … A_{L−1} 逐级低通", "color": "yamabuki" },
-    { "id": "tap", "label": "TAP 四叉树", "sub": "叶子 (μ_k, b_k, l_k)", "color": "rikancha" },
-    { "id": "hps", "label": "HPS 采样", "sub": "a_k = GridSample(A_{l_k}, μ_k)", "color": "kokikuchinashi" },
-    { "id": "out", "label": "高斯集合", "sub": "≈36k / 视角 → 2DGS 渲染" }
+    "nodes": [
+    { "id": "in", "label": "输入", "sub": "2 张 256² 图 + 相机位姿", "col": 0 },
+    { "id": "mv", "label": "多视角分支", "sub": "Swin ×6 → 代价体 64²×128", "col": 1 },
+    { "id": "sv", "label": "单视角分支", "sub": "Depth Anything V2", "col": 1 },
+    { "id": "tap", "label": "TAP 纹理感知切分", "sub": "四叉树 → 叶子 (μ_k, b_k, l_k)", "col": 1, "color": "rikancha" },
+    { "id": "unet", "label": "U-Net 深度估计", "sub": "深度候选 softmax 期望 → 级联细化", "col": 2 },
+    { "id": "attr", "label": "DPT 属性头", "sub": "属性场 A_base：透明度 / 旋转 / SH / Δs", "col": 3 },
+    { "id": "pyr", "label": "属性尺度空间", "sub": "A₀ … A_{L−1} 逐级低通", "col": 3, "color": "yamabuki" },
+    { "id": "hps", "label": "HPS 金字塔采样", "sub": "a_k = GridSample(A_{l_k}, μ_k)，s_k = Δs_k ⊙ b_k", "col": 4, "color": "kokikuchinashi" }
   ],
   "edges": [
     ["in", "mv"], ["in", "sv"], ["in", "tap"],
     ["mv", "unet"], ["sv", "unet"], ["unet", "attr"],
-    ["attr", "pyr"], ["pyr", "hps"], ["tap", "hps"], ["unet", "hps"],
-    ["hps", "out"]
+    ["attr", "pyr"], ["pyr", "hps"], ["tap", "hps"], ["unet", "hps"]
   ],
-  "caption": "上半条路（编码器 → 属性场）完全沿用 DepthSplat / SurfSplat；论文新增的是右边的 TAP 与 HPS。"
+  "caption": "前三列（编码器 → 深度 → 属性场）沿用 DepthSplat / SurfSplat；论文新增的是带颜色的 TAP 与 HPS。HPS 之后每个视角得到约 36k 个高斯，经 SCP / FAB 处理后用 2DGS 渲染。"
 }
 ```
 
@@ -216,9 +213,9 @@ $M$ 是一个 batch 里的样本数，$I^{m}_{\text{render}}$ 和 $I^{m}_{\text{
   "x": { "label": "渲染分辨率（边长，像素）", "domain": [128, 1152], "ticks": [256, 512, 1024] },
   "y": { "label": "PSNR (dB)", "domain": [15, 29] },
   "series": [
-    { "name": "MVSplat (131k)", "points": [[256, 26.36], [512, 20.41], [1024, 17.97]], "color": "ruri", "dashed": true },
-    { "name": "DepthSplat (131k)", "points": [[256, 27.5], [512, 20.03], [1024, 16.39]], "color": "fuji", "dashed": true },
-    { "name": "SurfSplat (131k)", "points": [[256, 27.54], [512, 26.33], [1024, 24.9]], "color": "asagi" },
+    { "name": "MVSplat (131k)", "points": [[256, 26.36], [512, 20.41], [1024, 17.97]], "color": "moegi", "dashed": true },
+    { "name": "DepthSplat (131k)", "points": [[256, 27.5], [512, 20.03], [1024, 16.39]], "color": "yanagizome", "dashed": true },
+    { "name": "SurfSplat (131k)", "points": [[256, 27.54], [512, 26.33], [1024, 24.9]], "color": "tokiwa" },
     { "name": "CompactSplat-B (72.6k)", "points": [[256, 27.52], [512, 26.33], [1024, 25.24]], "color": "kokikuchinashi" }
   ],
   "marks": [{ "type": "hline", "y": 20, "label": "PSNR 20 dB 以下基本不可用", "color": "shiracha" }],
@@ -265,9 +262,9 @@ ACID 数据集上的数字对「持续优于」这个说法更不利。<span dat
   "x": { "label": "渲染分辨率" },
   "y": { "label": "PSNR (dB)", "domain": [24, 28.2] },
   "series": [
-    { "name": "Ours-S (ViT-S, 300k 步)", "points": [["256²", 27.09], ["512²", 26.07], ["1024²", 25.12]], "color": "yamabuki" },
-    { "name": "Ours-B (ViT-B, 600k 步)", "points": [["256²", 27.52], ["512²", 26.33], ["1024²", 25.24]], "color": "rikancha" },
-    { "name": "Ours-L (ViT-L, 600k 步)", "points": [["256²", 27.57], ["512²", 26.36], ["1024²", 25.25]], "color": "asagi" }
+    { "name": "Ours-S (ViT-S, 300k 步)", "points": [["256²", 27.09], ["512²", 26.07], ["1024²", 25.12]], "color": "yanagizome" },
+    { "name": "Ours-B (ViT-B, 600k 步)", "points": [["256²", 27.52], ["512²", 26.33], ["1024²", 25.24]], "color": "kokikuchinashi" },
+    { "name": "Ours-L (ViT-L, 600k 步)", "points": [["256²", 27.57], ["512²", 26.36], ["1024²", 25.25]], "color": "tokiwa" }
   ],
   "caption": "数据来自论文 Table 1。S 到 B 提升 0.44 dB，B 到 L 只有 0.04 dB，三个规模的高斯数完全相同。"
 }
