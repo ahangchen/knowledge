@@ -4,7 +4,7 @@
  * type: line | bars | scatter | flow
  * 详见 src/lib/chart-spec.md
  */
-import { useMemo } from 'react';
+import { useMemo, useId } from 'react';
 import { NIPPON, resolveColor, alpha } from '../lib/nippon';
 
 export interface SeriesSpec {
@@ -42,7 +42,8 @@ export interface ChartSpec {
   legend?: boolean;
 }
 
-const PALETTE = ['rikancha', 'kokikuchinashi', 'tokiwa', 'yamabuki', 'midori', 'kurenai', 'moegi', 'kohaku', 'yanagizome'];
+// 默认序列色：橙色系与绿色系交替，保证相邻序列对比明显（站点只用这两个色系）
+const PALETTE = ['kokikuchinashi', 'tokiwa', 'kohaku', 'midori', 'taisya', 'wakatake', 'kanzo', 'usugaki', 'byakuroku'];
 
 const M = { top: 34, right: 22, bottom: 46, left: 58 };
 
@@ -59,23 +60,150 @@ function niceTicks(min: number, max: number, count = 5): number[] {
   return out;
 }
 
-/** 按显示宽度换行：CJK / 全角字符算 1 个单位，其余算 0.55 个单位。 */
-function wrapText(text: string, maxUnits: number): string[] {
-  const lines: string[] = [];
-  let cur = '';
-  let w = 0;
-  for (const ch of String(text)) {
-    const u = /[\u2e80-\uffff]/.test(ch) ? 1 : 0.55;
-    if (w + u > maxUnits && cur) {
-      lines.push(cur);
-      cur = '';
-      w = 0;
+/** 字符的显示宽度单位：CJK / 全角算 1，其余算 0.55。 */
+function charUnit(ch: string): number {
+  return /[\u2e80-\uffff]/.test(ch) ? 1 : 0.55;
+}
+
+type Token = { t: string; w: number; kind: 'cjk' | 'space' | 'word' | 'open' | 'close' };
+const CJK_RE = /[\u2e80-\uffff]/;
+const OPEN_RE = /[（(\[{「《‘“]/;
+const CLOSE_RE = /[，、；：。！？）)\]}」》’”.,;:!?]/;
+
+/** 切成不可再分的 token：单个汉字、空格、连续的拉丁 / 数字 / 符号串。超长的串按字符硬切。 */
+function tokenize(text: string, maxUnits: number): Token[] {
+  const toks: Token[] = [];
+  let buf = '';
+  const flush = () => {
+    if (!buf) return;
+    let w = 0;
+    for (const ch of buf) w += charUnit(ch);
+    if (w > maxUnits) {
+      // 过长的串（例如一整条公式）只能硬切
+      let cur = '';
+      let cw = 0;
+      for (const ch of buf) {
+        const u = charUnit(ch);
+        if (cw + u > maxUnits && cur) {
+          toks.push({ t: cur, w: cw, kind: 'word' });
+          cur = '';
+          cw = 0;
+        }
+        cur += ch;
+        cw += u;
+      }
+      buf = cur;
+      w = cw;
     }
-    cur += ch;
-    w += u;
+    if (buf) toks.push({ t: buf, w, kind: 'word' });
+    buf = '';
+  };
+  for (const ch of String(text)) {
+    if (ch === ' ') {
+      flush();
+      toks.push({ t: ' ', w: 0.55, kind: 'space' });
+    } else if (OPEN_RE.test(ch)) {
+      flush();
+      toks.push({ t: ch, w: charUnit(ch), kind: 'open' });
+    } else if (CLOSE_RE.test(ch)) {
+      flush();
+      toks.push({ t: ch, w: charUnit(ch), kind: 'close' });
+    } else if (CJK_RE.test(ch)) {
+      flush();
+      toks.push({ t: ch, w: 1, kind: 'cjk' });
+    } else buf += ch;
   }
-  if (cur) lines.push(cur);
-  return lines;
+  flush();
+  return toks;
+}
+
+/**
+ * 均衡换行：先按宽度算出行数，再在各行之间平均分配，避免只剩一两个字的孤行。
+ * 断点只落在 token 之间（不拆拉丁单词），不落在左括号前 / 后、右标点前；
+ * 优先落在空格、标点之后、中英文交界处。
+ */
+function wrapText(text: string, maxUnits: number): string[] {
+  const toks = tokenize(text, maxUnits);
+  const m = toks.length;
+  if (!m) return [];
+  const pre: number[] = [0];
+  for (const t of toks) pre.push(pre[pre.length - 1] + t.w);
+  const total = pre[m];
+  const n = Math.max(1, Math.ceil(total / maxUnits - 1e-6));
+  const per = total / n;
+  const canBreak = (i: number): boolean => {
+    const a = toks[i];
+    const b = toks[i + 1];
+    if (!b) return false;
+    // 左括号不能留在行尾，也不能落在行首；右标点不能落在行首
+    return a.kind !== 'open' && b.kind !== 'open' && b.kind !== 'close';
+  };
+  const bad = (i: number, j: number, last: boolean): number => {
+    let w = pre[j] - pre[i];
+    // 行尾空格不计入宽度
+    if (toks[j - 1]?.kind === 'space') w -= toks[j - 1].w;
+    if (w > maxUnits + 1e-6) return Infinity;
+    // 最后一行不能只剩一两个字符（整段本来就短时除外）
+    if (last && i > 0 && w < Math.min(3, per * 0.55)) return Infinity;
+    // 断点是否自然比行宽是否均衡更重要
+    let c = ((w - per) / Math.max(1, per)) ** 2 * 0.5;
+    if (j < m) {
+      const a = toks[j - 1];
+      const b = toks[j];
+      const nextTok = b.kind === 'space' ? toks[j + 1] : b;
+      const prevTok = a.kind === 'space' ? toks[j - 2] : a;
+      const isOperator = (t?: Token) => !!t && /^[+/=×→·<>≤≥]$/.test(t.t);
+      if (isOperator(nextTok) || isOperator(prevTok)) c += 1.5; // 行首 / 行尾不要落单一个运算符
+      else if (a.kind === 'space' || b.kind === 'space') c += 0;
+      else if (a.kind === 'close') c += 0.4;
+      else if (a.kind === 'cjk' !== (b.kind === 'cjk')) c += 2.4;
+      else c += 4;
+    }
+    return c;
+  };
+  const dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(Infinity));
+  const from: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(-1));
+  dp[0][0] = 0;
+  for (let k = 1; k <= n; k++) {
+    for (let j = 1; j <= m; j++) {
+      for (let i = 0; i < j; i++) {
+        if (dp[k - 1][i] === Infinity) continue;
+        if (k > 1 && !canBreak(i - 1)) continue;
+        const c = dp[k - 1][i] + bad(i, j, k === n);
+        if (c < dp[k][j]) {
+          dp[k][j] = c;
+          from[k][j] = i;
+        }
+      }
+    }
+  }
+  if (dp[n][m] === Infinity) {
+    // 约束太严时放宽：允许任意 token 之间断开
+    const lines: string[] = [];
+    let cur = '';
+    let w = 0;
+    for (const t of toks) {
+      if (w + t.w > maxUnits && cur.trim()) {
+        lines.push(cur.trim());
+        cur = '';
+        w = 0;
+      }
+      cur += t.t;
+      w += t.w;
+    }
+    if (cur.trim()) lines.push(cur.trim());
+    return lines;
+  }
+  const lines: string[] = [];
+  let k = n;
+  let j = m;
+  while (k > 0) {
+    const i = from[k][j];
+    lines.push(toks.slice(i, j).map((t) => t.t).join('').trim());
+    j = i;
+    k--;
+  }
+  return lines.reverse();
 }
 
 function fmt(v: number): string {
@@ -106,6 +234,7 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
   const W = spec.width ?? 680;
   const H = spec.height ?? 320;
   const series = spec.series ?? [];
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
 
   const model = useMemo(() => {
     if (spec.type === 'flow') return null;
@@ -149,10 +278,17 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
     const nodes = spec.nodes ?? [];
     const edges = spec.edges ?? [];
     const layer = new Map<string, number>();
-    for (const n of nodes) layer.set(n.id, n.col ?? 0);
-    // 未显式指定列（col）的节点按最长路径分层
+    const explicit = new Set<string>();
+    for (const n of nodes) {
+      if (n.col !== undefined) {
+        layer.set(n.id, n.col);
+        explicit.add(n.id);
+      } else layer.set(n.id, 0);
+    }
+    // 未显式指定列（col）的节点按最长路径分层；显式指定的列保持不变
     for (let it = 0; it < nodes.length; it++) {
       for (const [s, t] of edges) {
+        if (explicit.has(t)) continue;
         if (layer.get(t)! < layer.get(s)! + 1) layer.set(t, layer.get(s)! + 1);
       }
     }
@@ -167,25 +303,29 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
 
   if (spec.type === 'flow' && flow) {
     const nCols = Math.max(1, flow.layers.length);
-    const gapX = 34;
-    const gapY = 18;
-    const nodeW = 150;
-    // 画布宽度由列数决定，保证每个节点都放得下文字
-    const FW = spec.width ?? M.left + M.right + nCols * nodeW + (nCols - 1) * gapX;
+    const pad = 8;
+    // 画布宽度与普通图表一致（680）：列多时收窄节点，而不是把画布拉宽到要横向滚动
+    const targetW = spec.width ?? 660;
+    const gapX = nCols >= 5 ? 14 : 28;
+    const gapY = 14;
+    const nodeW = Math.min(150, Math.floor((targetW - pad * 2 - (nCols - 1) * gapX) / nCols));
+    const textW = nodeW - 14;
+    const FW = pad * 2 + nCols * nodeW + (nCols - 1) * gapX;
+    const arrowId = `flow-arrow-${uid}`;
     const box = new Map<string, { lines: string[]; sub: string[]; h: number }>();
     for (const n of flow.byId.values()) {
-      const lines = wrapText(n.label, 9);
-      const sub = n.sub ? wrapText(n.sub, 12) : [];
-      const h = 12 + lines.length * 17 + (sub.length ? 6 + sub.length * 14 : 0) + 10;
+      const lines = wrapText(n.label, textW / 13);
+      const sub = n.sub ? wrapText(n.sub, textW / 11) : [];
+      const h = Math.max(46, 11 + lines.length * 17 + (sub.length ? 5 + sub.length * 14 : 0) + 10);
       box.set(n.id, { lines, sub, h });
     }
     const maxRows = Math.max(1, ...flow.layers.map((l) => l.length));
-    const FH = Math.max(spec.height ?? 0, M.top + M.bottom + maxRows * 70 + (maxRows - 1) * gapY);
+    const FH = Math.max(spec.height ?? 0, Math.max(M.top + M.bottom, pad * 2) + maxRows * 70 + (maxRows - 1) * gapY);
     const pos = new Map<string, { x: number; y: number }>();
     flow.layers.forEach((col, ci) => {
       const total = col.reduce((acc, id) => acc + box.get(id)!.h, 0) + (col.length - 1) * gapY;
-      let y = M.top + Math.max(0, (FH - M.top - M.bottom - total) / 2);
-      const x = M.left + ci * (nodeW + gapX);
+      let y = Math.max(pad, (FH - total) / 2);
+      const x = pad + ci * (nodeW + gapX);
       col.forEach((id) => {
         pos.set(id, { x, y });
         y += box.get(id)!.h + gapY;
@@ -194,10 +334,9 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
     return (
       <figure className="viz">
         {spec.title && <div className="viz__title">{spec.title}</div>}
-        <div className="viz__scroll">
         <svg viewBox={`0 0 ${FW} ${FH}`} role="img">
           <defs>
-            <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M 0 0 L 10 5 L 0 10 z" fill={NIPPON.sunezumi} />
             </marker>
           </defs>
@@ -210,7 +349,7 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
             const x2 = b.x;
             const y2 = b.y + box.get(t)!.h / 2;
             const cx = (x1 + x2) / 2;
-            return <path key={i} d={`M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}`} fill="none" stroke={NIPPON.sunezumi} strokeWidth={1.4} markerEnd="url(#flow-arrow)" />;
+            return <path key={i} d={`M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}`} fill="none" stroke={NIPPON.sunezumi} strokeWidth={1.4} markerEnd={`url(#${arrowId})`} />;
           })}
           {flow.layers.flatMap((col) =>
             col.map((id) => {
@@ -223,7 +362,7 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
               return (
                 <g key={id}>
                   <rect x={p.x} y={p.y} width={nodeW} height={bx.h} rx={8} fill={fill} stroke={stroke} strokeWidth={tinted ? 1.6 : 1} />
-                  <text x={p.x + nodeW / 2} y={p.y + 12 + 13} textAnchor="middle" fontSize={13} fontWeight={600} fill={NIPPON.sumi}>
+                  <text x={p.x + nodeW / 2} y={p.y + 11 + 13} textAnchor="middle" fontSize={13} fontWeight={600} fill={NIPPON.sumi}>
                     {bx.lines.map((l, i) => (
                       <tspan key={i} x={p.x + nodeW / 2} dy={i ? 17 : 0}>
                         {l}
@@ -231,7 +370,7 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
                     ))}
                   </text>
                   {bx.sub.length > 0 && (
-                    <text x={p.x + nodeW / 2} y={p.y + 12 + bx.lines.length * 17 + 6 + 11} textAnchor="middle" fontSize={11} fill={tinted ? NIPPON.aisumicha : NIPPON.sunezumi}>
+                    <text x={p.x + nodeW / 2} y={p.y + 11 + bx.lines.length * 17 + 5 + 11} textAnchor="middle" fontSize={11} fill={tinted ? NIPPON.aisumicha : NIPPON.sunezumi}>
                       {bx.sub.map((l, i) => (
                         <tspan key={i} x={p.x + nodeW / 2} dy={i ? 14 : 0}>
                           {l}
@@ -244,7 +383,6 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
             }),
           )}
         </svg>
-        </div>
         {spec.caption && <p className="viz__caption">{spec.caption}</p>}
       </figure>
     );

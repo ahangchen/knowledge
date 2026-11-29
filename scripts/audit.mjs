@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 无头浏览器自动审计：SVG 文字出框 / 节点文字重叠 / 蓝色系颜色 / JS 报错。
+// 无头浏览器自动审计：SVG 文字出框 / 节点文字重叠 / 绿色与橙色色系之外的高饱和颜色 / JS 报错。
 // 用法：node scripts/audit.mjs <路径...>   例：node scripts/audit.mjs / /a/compactsplat-2026 /c/slam
 import { chromium } from 'playwright';
 
@@ -14,8 +14,10 @@ try {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`http://localhost:5173${p}`, { wait: 'networkidle', timeout: 30000 });
     await page.waitForTimeout(2500);
+    // 知识图谱要等力导向布局收敛后的自动适配完成
+    if (await page.locator('.graph').count()) await page.waitForTimeout(4000);
     const r = await page.evaluate(() => {
-      const out = { overflow: [], overlap: [], blue: [] };
+      const out = { overflow: [], overlap: [], blue: [] }; // blue 字段名沿用，含义是「色系之外的颜色」
       // 1. flow 图文字出框：同一 <g> 内 text 的包围盒必须在 rect 内
       for (const g of document.querySelectorAll('svg g')) {
         const rect = g.querySelector(':scope > rect');
@@ -44,24 +46,27 @@ try {
             if (w > 2 && h > 2) out.overlap.push(`"${bs[i].t.textContent}" × "${bs[j].t.textContent}"`);
           }
       }
-      // 3. 蓝色系：色相 185–300 且饱和度够高
-      const parse = (s) => {
-        const m = s.match(/rgba?\(([^)]+)\)/);
-        if (!m) return null;
-        const [r, g, b] = m[1].split(/[ ,/]+/).map(Number);
+      // 3. 配色：站点只用绿色系与橙色系。高饱和度且色相不在这两段内的颜色都报出来
+      //    橙色 14–34°，绿色 55–175°（含橄榄色高亮 rikancha）；纸色 / 灰色等低饱和中性色不限制
+      const hueOf = (r, g, b) => {
         const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
         if (!d) return null;
-        let h = ((mx === r ? (g - b) / d : mx === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360;
-        const sat = d / mx;
-        return { h, sat, s };
+        return { h: (((mx === r ? (g - b) / d : mx === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360), sat: d / mx };
+      };
+      const offPalette = (r, g, b) => {
+        const c = hueOf(r, g, b);
+        if (!c || c.sat < 0.3) return false;
+        return !((c.h >= 14 && c.h <= 34) || (c.h >= 55 && c.h <= 175));
       };
       const seen = new Set();
       for (const el of document.querySelectorAll('body *')) {
         const cs = getComputedStyle(el);
-        for (const prop of ['color', 'backgroundColor', 'borderTopColor', 'fill', 'stroke']) {
+        for (const prop of ['color', 'backgroundColor', 'borderTopColor', 'outlineColor', 'fill', 'stroke', 'textDecorationColor']) {
           const v = cs[prop];
-          const c = parse(v);
-          if (c && c.h >= 185 && c.h <= 300 && c.sat >= 0.25) {
+          const m = v.match(/rgba?\(([^)]+)\)/);
+          if (!m) continue;
+          const [r, g, b] = m[1].split(/[ ,/]+/).map(Number);
+          if (offPalette(r, g, b)) {
             const key = `${prop}:${v}`;
             if (!seen.has(key)) {
               seen.add(key);
@@ -70,6 +75,34 @@ try {
           }
         }
       }
+      // 3b. 叠在画布上的控件（图例 / 工具栏 / 标题区）不能压住节点和节点文字
+      const overlays = [...document.querySelectorAll('.graph__legend, .graph__tools, .graph__hero')].map((el) => ({ el, r: el.getBoundingClientRect() }));
+      if (overlays.length) {
+        const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        const items = [...document.querySelectorAll('.graph__node, .graph__label')];
+        for (const it of items) {
+          const ir = it.getBoundingClientRect();
+          if (!ir.width) continue;
+          for (const o of overlays)
+            if (hit(ir, o.r)) {
+              const box = (r) => `[${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}]`;
+              out.overlap.push(`节点「${it.textContent?.slice(0, 12) || 'circle'}」${box(ir)} 被 ${o.el.className} ${box(o.r)} 遮挡`);
+              break;
+            }
+        }
+      }
+      // 4. Canvas（交互演示）：统计色系外的像素占比
+      for (const [i, c] of [...document.querySelectorAll('canvas')].entries()) {
+        const d = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data;
+        if (!d) continue;
+        let off = 0, n = 0;
+        for (let k = 0; k < d.length; k += 4 * 97) {
+          if (d[k + 3] < 128) continue;
+          n++;
+          if (offPalette(d[k], d[k + 1], d[k + 2])) off++;
+        }
+        if (n && off / n > 0.01) out.blue.push(`canvas#${i} 约 ${((off / n) * 100).toFixed(1)}% 像素在绿色 / 橙色色系之外`);
+      }
       return out;
     });
     const n = r.overflow.length + r.overlap.length + r.blue.length + errors.length;
@@ -77,7 +110,7 @@ try {
     console.log(`\n${p}  ${n ? `✗ ${n} 个问题` : '✓ 通过'}`);
     for (const x of r.overflow) console.log(`  出框: ${x}`);
     for (const x of [...new Set(r.overlap)]) console.log(`  文字重叠: ${x}`);
-    for (const x of r.blue) console.log(`  蓝色系: ${x}`);
+    for (const x of r.blue) console.log(`  色系外颜色: ${x}`);
     for (const x of errors) console.log(`  JS 错误: ${x}`);
     await page.close();
   }

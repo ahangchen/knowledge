@@ -1,6 +1,6 @@
 # 知识树（knowledge）
 
-个人知识树网站。首页是知识图谱（根节点「知识树」，中间节点是分类归纳，叶子节点是每篇知识点解读），左侧是目录树抽屉，点击任意节点跳转到对应页面。浅色主题，配色全部取自 [nipponcolors.com](http://nipponcolors.com/)：主题色 kokikuchinashi（深支子）`#FB9966`，高亮色 rikancha（璃寛茶）`#616138`，分类与图表配色以绿色系为主（常磐 `#1B813E`、緑、若竹、萌黄、柳染），不使用蓝色系。
+个人知识树网站。首页是知识图谱（根节点「知识树」，中间节点是分类归纳，叶子节点是每篇知识点解读），左侧是目录树抽屉，点击任意节点跳转到对应页面。浅色主题，颜色克制：全站只用**绿色系**和**橙色系**两个色系（取自 [nipponcolors.com](http://nipponcolors.com/)），外加纸色 / 灰色中性色。主题色 kokikuchinashi（深支子）`#FB9966` 属于橙色系；高亮色 rikancha（璃寛茶）`#616138` 只用于文字高亮。绿色系：常磐 `#1B813E`、緑 `#227D51`、若竹 `#5DAC81`、白緑 `#A8D8B9`；橙色系：代赭 `#A36336`、琥珀 `#CA7A2C`、萱草 `#FC9F4D`、薄柿 `#ECB88A`。
 
 ## 技术栈
 
@@ -35,7 +35,7 @@ docs/
   site-conventions.md        frontmatter / tree.json / 构建验证约定
   article-template.md        文章模板（七问结构）
 scripts/new_article.sh       新建文章骨架
-scripts/audit.mjs           无头浏览器自动审计：文字出框 / 重叠 / 蓝色系 / JS 报错（node scripts/audit.mjs / /a/<slug>）
+scripts/audit.mjs           无头浏览器自动审计：文字出框 / 重叠 / 节点被遮挡 / 绿橙之外的色系 / JS 报错（node scripts/audit.mjs / /a/<slug>）
 scripts/shot.mjs            无头浏览器截图（node scripts/shot.mjs /a/<slug> /tmp/x.png --full）
 ```
 
@@ -43,7 +43,8 @@ scripts/shot.mjs            无头浏览器截图（node scripts/shot.mjs /a/<sl
 
 ```bash
 pnpm build && node scripts/audit.mjs / /a/<slug> /c/<分类>   # 必须输出「全部通过」
-node scripts/shot.mjs /a/<slug> /tmp/a.png --full             # 逐张看截图
+node scripts/shot.mjs /a/<slug> /tmp/a.png --full             # 整页截图
+node scripts/shot.mjs /a/<slug> x --each-viz /tmp/viz        # 每个 figure.viz 单独截一张
 ```
 
 首次需要装浏览器（国内走镜像）：

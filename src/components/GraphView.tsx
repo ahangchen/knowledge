@@ -13,6 +13,7 @@ import {
 } from 'd3-force';
 import { select } from 'd3-selection';
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
+import 'd3-transition';
 import { hierarchy, tree as d3tree } from 'd3-hierarchy';
 import {
   articles,
@@ -94,12 +95,18 @@ export default function GraphView() {
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [, setTick] = useState(0);
   const [tf, setTf] = useState<ZoomTransform>(zoomIdentity);
+  const [settled, setSettled] = useState(0);
+  // 用户一旦拖拽 / 缩放过，就不再自动调整视图
+  const interacted = useRef(false);
+  const programmatic = useRef(false);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const toolsRef = useRef<HTMLDivElement>(null);
+  const legendRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<string | null>(null);
   const dragRef = useRef<{ id: string; moved: boolean } | null>(null);
   const lastDragMoved = useRef(false);
   const centerRef = useRef({ x: size.w / 2, y: size.h / 2 });
   centerRef.current = { x: size.w / 2, y: size.h / 2 };
-  const fitted = useRef(false);
   const tfRef = useRef(tf);
   tfRef.current = tf;
 
@@ -156,7 +163,8 @@ export default function GraphView() {
       .force('ay', forceY<SimNode>((d) => centerRef.current.y + d.ay).strength(0.05))
       .force('center', forceCenter<SimNode>(centerRef.current.x, centerRef.current.y))
       .alphaDecay(0.028)
-      .on('tick', () => setTick((t) => t + 1));
+      .on('tick', () => setTick((t) => t + 1))
+      .on('end', () => setSettled((v) => v + 1));
     simRef.current = sim;
     sim.alpha(1).restart();
     return () => {
@@ -174,7 +182,11 @@ export default function GraphView() {
     if (!svg) return;
     const z = zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.35, 3])
-      .on('zoom', (ev) => setTf(ev.transform));
+      .on('zoom', (ev) => {
+        // 自己调用的动画适配不算用户操作
+        if (ev.sourceEvent && !programmatic.current) interacted.current = true;
+        setTf(ev.transform);
+      });
     zoomRef.current = z;
     select(svg).call(z).on('dblclick.zoom', null);
     return () => {
@@ -183,18 +195,12 @@ export default function GraphView() {
     };
   }, []);
 
-  // 首次收敛后自动适配视图
-  useEffect(() => {
-    if (fitted.current) return;
+  const fit = useCallback(
+    (opts: { reheat?: boolean; animate?: boolean } = {}) => {
     const sim = simRef.current;
-    if (!sim || sim.alpha() > 0.25) return;
-    fitted.current = true;
-    requestAnimationFrame(() => fit());
-  });
-
-  const fit = useCallback(() => {
-    const sim = simRef.current;
-    if (!sim) return;
+    const svg = svgRef.current;
+    if (!sim || !svg) return;
+    if (opts.reheat !== false && sim.alpha() < 0.2) sim.alpha(0.2).restart();
     let minX = Infinity,
       minY = Infinity,
       maxX = -Infinity,
@@ -206,11 +212,59 @@ export default function GraphView() {
       minY = Math.min(minY, (n.y ?? 0) - n.r - 4);
       maxY = Math.max(maxY, (n.y ?? 0) + n.r + (n.kind === 'root' ? 4 : 20));
     }
-    const pad = 70;
-    const k = Math.min(1.4, Math.min((size.w - pad * 2) / Math.max(1, maxX - minX), (size.h - pad * 2) / Math.max(1, maxY - minY)));
-    setTf(zoomIdentity.translate(size.w / 2 - (k * (minX + maxX)) / 2, size.h / 2 - (k * (minY + maxY)) / 2).scale(k));
+    // 四周留白按叠在画布上的控件实际位置来留：左上标题区、右上工具栏、右下图例（窄屏下图例隐藏）
+    const wrap = wrapRef.current?.getBoundingClientRect();
+    const rel = (el: HTMLElement | null) => {
+      const r = el?.getBoundingClientRect();
+      return r && wrap && r.width ? { left: r.left - wrap.left, top: r.top - wrap.top, right: r.right - wrap.left, bottom: r.bottom - wrap.top } : null;
+    };
+    const hero = rel(heroRef.current);
+    const tools = rel(toolsRef.current);
+    const legend = rel(legendRef.current);
+    const inset = {
+      top: (hero?.bottom ?? 24) + 28,
+      right: tools ? size.w - tools.left + 20 : 40,
+      bottom: legend ? size.h - legend.top + 20 : 60,
+      left: 40,
+    };
+    const availW = Math.max(160, size.w - inset.left - inset.right);
+    const availH = Math.max(160, size.h - inset.top - inset.bottom);
+    const k = Math.min(1.4, Math.min(availW / Math.max(1, maxX - minX), availH / Math.max(1, maxY - minY)));
+    const cx = inset.left + availW / 2;
+    const cy = inset.top + availH / 2;
+    const next = zoomIdentity.translate(cx - (k * (minX + maxX)) / 2, cy - (k * (minY + maxY)) / 2).scale(k);
+    if (opts.animate && zoomRef.current) {
+      programmatic.current = true;
+      select(svg)
+        .transition()
+        .duration(600)
+        .on('end interrupt cancel', () => {
+          programmatic.current = false;
+        })
+        .call(zoomRef.current.transform, next);
+    } else {
+      setTf(next);
+    }
     void sim;
-  }, [size]);
+  },
+    [size],
+  );
+
+  // 布局初步展开（alpha ≤ 0.25）时先适配一次，避免开头几秒节点跑出视野
+  const earlyFitted = useRef(false);
+  useEffect(() => {
+    const sim = simRef.current;
+    if (earlyFitted.current || !sim || sim.alpha() > 0.25) return;
+    earlyFitted.current = true;
+    if (interacted.current) return;
+    requestAnimationFrame(() => fit({ reheat: false, animate: true }));
+  });
+
+  // 力导向布局完全收敛后自动适配一次（带动画），保证没有节点压在图例 / 工具栏下面
+  useEffect(() => {
+    if (!settled || interacted.current) return;
+    requestAnimationFrame(() => fit({ reheat: false, animate: true }));
+  }, [settled, fit]);
 
   const zoomBy = (factor: number) => {
     const svg = svgRef.current;
@@ -235,6 +289,7 @@ export default function GraphView() {
     if (!n) return;
     dragRef.current = { id, moved: false };
     lastDragMoved.current = false;
+    interacted.current = true;
     svg.setPointerCapture(ev.pointerId);
     const p = toGraph(ev.clientX, ev.clientY);
     n.fx = p.x;
@@ -360,7 +415,7 @@ export default function GraphView() {
         </g>
       </svg>
 
-      <div className="graph__hero">
+      <div className="graph__hero" ref={heroRef}>
         <h1>{contentTree.name}</h1>
         <p>
           {stats.domains} 个领域 · {stats.cats} 个分类 · {stats.articles} 篇解读
@@ -368,21 +423,21 @@ export default function GraphView() {
         <small>拖拽节点调整位置，滚轮缩放，悬停高亮路径，点击节点进入对应页面</small>
       </div>
 
-      <div className="graph__tools">
+      <div className="graph__tools" ref={toolsRef}>
         <button onClick={() => zoomBy(1.25)} title="放大" aria-label="放大">
           +
         </button>
         <button onClick={() => zoomBy(0.8)} title="缩小" aria-label="缩小">
           −
         </button>
-        <button onClick={fit} title="适配视图" aria-label="适配视图">
+        <button onClick={() => fit()} title="适配视图" aria-label="适配视图">
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" />
           </svg>
         </button>
       </div>
 
-      <div className="graph__legend">
+      <div className="graph__legend" ref={legendRef}>
         <div>
           <i style={{ background: NIPPON.rikancha }} />
           根节点

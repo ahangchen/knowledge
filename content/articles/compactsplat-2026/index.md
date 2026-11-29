@@ -79,14 +79,14 @@ CompactSplat 盯上的是这些前馈方法在「基元分配」上的两个毛�
   "type": "flow",
   "title": "CompactSplat Pipeline（按论文 Figure 2 与附录 A.2 重绘）",
     "nodes": [
-    { "id": "in", "label": "输入", "sub": "2 张 256² 图 + 相机位姿", "col": 0 },
-    { "id": "mv", "label": "多视角分支", "sub": "Swin ×6 → 代价体 64²×128", "col": 1 },
+    { "id": "in", "label": "输入", "sub": "2 张 256² 图 + 位姿", "col": 0 },
+    { "id": "mv", "label": "多视角分支", "sub": "Swin ×6 → 代价体", "col": 1 },
     { "id": "sv", "label": "单视角分支", "sub": "Depth Anything V2", "col": 1 },
-    { "id": "tap", "label": "TAP 纹理感知切分", "sub": "四叉树 → 叶子 (μ_k, b_k, l_k)", "col": 1, "color": "rikancha" },
-    { "id": "unet", "label": "U-Net 深度估计", "sub": "深度候选 softmax 期望 → 级联细化", "col": 2 },
-    { "id": "attr", "label": "DPT 属性头", "sub": "属性场 A_base：透明度 / 旋转 / SH / Δs", "col": 3 },
-    { "id": "pyr", "label": "属性尺度空间", "sub": "A₀ … A_{L−1} 逐级低通", "col": 3, "color": "yamabuki" },
-    { "id": "hps", "label": "HPS 金字塔采样", "sub": "a_k = GridSample(A_{l_k}, μ_k)，s_k = Δs_k ⊙ b_k", "col": 4, "color": "kokikuchinashi" }
+    { "id": "tap", "label": "TAP 纹理感知切分", "sub": "叶子 = (μ_k, b_k, l_k)", "col": 1, "color": "kokikuchinashi" },
+    { "id": "unet", "label": "U-Net 深度估计", "sub": "深度 softmax 期望 + 细化", "col": 2 },
+    { "id": "attr", "label": "DPT 属性头", "sub": "A_base：α / 旋转 / SH / Δs", "col": 3 },
+    { "id": "pyr", "label": "属性尺度空间", "sub": "A₀ … A_{L−1} 逐级低通", "col": 3, "color": "kokikuchinashi" },
+    { "id": "hps", "label": "HPS 金字塔采样", "sub": "按叶子尺度采样，s_k = Δs_k ⊙ b_k", "col": 4, "color": "kokikuchinashi" }
   ],
   "edges": [
     ["in", "mv"], ["in", "sv"], ["in", "tap"],
@@ -213,12 +213,12 @@ $M$ 是一个 batch 里的样本数，$I^{m}_{\text{render}}$ 和 $I^{m}_{\text{
   "x": { "label": "渲染分辨率（边长，像素）", "domain": [128, 1152], "ticks": [256, 512, 1024] },
   "y": { "label": "PSNR (dB)", "domain": [15, 29] },
   "series": [
-    { "name": "MVSplat (131k)", "points": [[256, 26.36], [512, 20.41], [1024, 17.97]], "color": "moegi", "dashed": true },
-    { "name": "DepthSplat (131k)", "points": [[256, 27.5], [512, 20.03], [1024, 16.39]], "color": "yanagizome", "dashed": true },
+    { "name": "MVSplat (131k)", "points": [[256, 26.36], [512, 20.41], [1024, 17.97]], "color": "kohaku", "dashed": true },
+    { "name": "DepthSplat (131k)", "points": [[256, 27.5], [512, 20.03], [1024, 16.39]], "color": "wakatake", "dashed": true },
     { "name": "SurfSplat (131k)", "points": [[256, 27.54], [512, 26.33], [1024, 24.9]], "color": "tokiwa" },
     { "name": "CompactSplat-B (72.6k)", "points": [[256, 27.52], [512, 26.33], [1024, 25.24]], "color": "kokikuchinashi" }
   ],
-  "marks": [{ "type": "hline", "y": 20, "label": "PSNR 20 dB 以下基本不可用", "color": "shiracha" }],
+  "marks": [{ "type": "hline", "y": 20, "label": "PSNR 20 dB 以下基本不可用", "color": "kohaku" }],
   "caption": "数据来自论文 Table 1 的 PSNR 列。虚线是逐像素 3DGS 方法，实线是 SurfSplat 系。高分辨率下的主要差距来自 SurfSplat 的 2DGS 底座，CompactSplat 在 1024² 上再多了 0.34 dB。"
 }
 ```
@@ -262,7 +262,7 @@ ACID 数据集上的数字对「持续优于」这个说法更不利。<span dat
   "x": { "label": "渲染分辨率" },
   "y": { "label": "PSNR (dB)", "domain": [24, 28.2] },
   "series": [
-    { "name": "Ours-S (ViT-S, 300k 步)", "points": [["256²", 27.09], ["512²", 26.07], ["1024²", 25.12]], "color": "yanagizome" },
+    { "name": "Ours-S (ViT-S, 300k 步)", "points": [["256²", 27.09], ["512²", 26.07], ["1024²", 25.12]], "color": "usugaki" },
     { "name": "Ours-B (ViT-B, 600k 步)", "points": [["256²", 27.52], ["512²", 26.33], ["1024²", 25.24]], "color": "kokikuchinashi" },
     { "name": "Ours-L (ViT-L, 600k 步)", "points": [["256²", 27.57], ["512²", 26.36], ["1024²", 25.25]], "color": "tokiwa" }
   ],

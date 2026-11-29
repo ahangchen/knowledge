@@ -1088,14 +1088,6 @@ button {
   margin-left: 4px;
   font-variant-numeric: tabular-nums;
 }
-.viz__scroll {
-  overflow-x: auto;
-}
-/* flow 图列多时不强行缩小，保证字号可读，窄屏横向滚动 */
-.viz__scroll svg {
-  min-width: 900px;
-  max-width: none;
-}
 .viz canvas {
   width: 100%;
   height: auto;

@@ -49,7 +49,8 @@ frontmatter 只支持 `key: value` 与 `[a, b]` 数组，值可以带引号。
 }
 ```
 
-- 一级节点的 `color` 用调色板键名，绿色系为主：VLX 常磐 `tokiwa`、视频生成与世界模型 萌黄 `moegi`、SLAM 緑 `midori`、Web前端 山吹 `yamabuki`、Web后端 琥珀 `kohaku`、嵌入式 若竹 `wakatake`、多模态传感器算法 紅 `kurenai`。新增分类从 `yanagizome`、`chitosemidori`、`byakuroku` 里取。站点不使用蓝色系颜色。
+- 一级节点的 `color` 用调色板键名，全站只有绿色系和橙色系：VLX 常磐 `tokiwa`、视频生成与世界模型 白緑 `byakuroku`、SLAM 緑 `midori`、嵌入式 若竹 `wakatake`（绿色系）；Web前端 萱草 `kanzo`、Web后端 代赭 `taisya`、多模态传感器算法 琥珀 `kohaku`（橙色系）。文章叶子统一用主题色 `kokikuchinashi`，根节点用高亮色 `rikancha`。新增分类从这两个色系里取，不要引入其他颜色。
+- 分类色作为文字颜色时用 `cat.ink`（`deepAccent()` 会在分类色太浅时换成同色系的深色），不要直接用 `cat.hex`。
 - 新增中间分类后，不需要改任何代码，构建期自动并入图谱与抽屉。
 
 ## Markdown 支持范围
@@ -69,7 +70,7 @@ pnpm build            # 产出 dist/
 pnpm dev              # http://localhost:5173
 ```
 
-验证清单：首页图谱出现新叶子；`/a/<slug>` 公式、图片、chart 正常；左侧抽屉里新文章出现在正确分类下；移动端宽度下抽屉可收起；逐张截图确认 flow 文字不出框、交互演示底图可辨认、页面没有蓝色系颜色。
+验证清单：首页图谱出现新叶子；`/a/<slug>` 公式、图片、chart 正常；左侧抽屉里新文章出现在正确分类下；移动端宽度下抽屉可收起；`node scripts/audit.mjs` 必须输出「全部通过」（无文字出框 / 重叠、无绿色橙色之外的色系、无节点被图例遮挡、无 JS 报错），再逐张截图确认 flow 文字不出框、交互演示底图可辨认。
 
 ## Git
 

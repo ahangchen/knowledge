@@ -128,9 +128,18 @@ export default function QuadtreeDemo() {
       }
     }
     // 3. 块边界：常磐绿细线
-    ctx.strokeStyle = 'rgba(27,129,62,0.85)';
+    // 小块（高频区域）边线更淡：密集的细线会把底图纹理盖成一片绿
     ctx.lineWidth = 1;
-    for (const l of leaves) ctx.strokeRect(l.x * K + 0.5, l.y * K + 0.5, l.s * K - 1, l.s * K - 1);
+    for (const [minS, a] of [
+      [8, 0.8],
+      [4, 0.5],
+      [0, 0.22],
+    ] as [number, number][]) {
+      ctx.strokeStyle = `rgba(27,129,62,${a})`;
+      for (const l of leaves) {
+        if (l.s >= minS && (minS === 0 || l.s < minS * 2)) ctx.strokeRect(l.x * K + 0.5, l.y * K + 0.5, l.s * K - 1, l.s * K - 1);
+      }
+    }
 
     // 4. 高斯足迹：只画轮廓，不填充，避免把底图糊掉
     if (footprint) {
@@ -151,7 +160,7 @@ export default function QuadtreeDemo() {
     const tag = (text: string, x: number, y: number, dark: boolean) => {
       ctx.font = '600 11px system-ui, sans-serif';
       const w = ctx.measureText(text).width + 10;
-      ctx.fillStyle = dark ? 'rgba(28,28,28,0.78)' : 'rgba(255,251,255,0.86)';
+      ctx.fillStyle = dark ? 'rgba(28,28,28,0.78)' : 'rgba(255,251,251,0.86)';
       ctx.beginPath();
       ctx.roundRect(x, y, w, 17, 4);
       ctx.fill();

@@ -14,7 +14,7 @@
       {
         "id": "video-world-model",
         "name": "视频生成与世界模型",
-        "color": "moegi",
+        "color": "byakuroku",
         "description": "",
         "children": []
       },
@@ -35,14 +35,14 @@
       {
         "id": "web-frontend",
         "name": "Web前端",
-        "color": "yamabuki",
+        "color": "kanzo",
         "description": "",
         "children": []
       },
       {
         "id": "web-backend",
         "name": "Web后端",
-        "color": "kohaku",
+        "color": "taisya",
         "description": "",
         "children": []
       },
@@ -56,7 +56,7 @@
       {
         "id": "multimodal-sensor",
         "name": "多模态传感器算法",
-        "color": "kurenai",
+        "color": "kohaku",
         "description": "",
         "children": []
       }

@@ -15,12 +15,12 @@ export default function CategoryPage() {
     <div className="page">
       <div className="page-head">
         <div className="page-head__eyebrow">
-          <span className="chip" style={{ background: alpha(cat.hex, 0.12), color: cat.hex }}>
+          <span className="chip" style={{ background: alpha(cat.hex, 0.16), color: cat.ink }}>
             {isRoot ? '根节点' : `分类 · 第 ${cat.depth} 级`}
           </span>
           <span>{cat.articleCount} 篇解读</span>
         </div>
-        <h1 style={{ color: isRoot ? undefined : cat.hex }}>{cat.name}</h1>
+        <h1 style={{ color: isRoot ? undefined : cat.ink }}>{cat.name}</h1>
         {cat.description ? <p className="page-head__desc">{cat.description}</p> : null}
       </div>
 

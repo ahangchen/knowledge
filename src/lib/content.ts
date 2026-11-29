@@ -8,7 +8,7 @@
  * 所有内容在构建期通过 Vite 的 import.meta.glob 打进包里，新增文章后重新 build 即可。
  */
 import treeJson from '../../content/tree.json';
-import { CATEGORY_FALLBACKS, resolveColor } from './nippon';
+import { CATEGORY_FALLBACKS, deepAccent, resolveColor } from './nippon';
 
 export type NodeKind = 'root' | 'category' | 'article';
 
@@ -24,6 +24,8 @@ export interface Category extends CategoryRaw {
   children: Category[];
   depth: number;
   hex: string;
+  /** 可作文字颜色的深色版本（分类色太浅时取同色系深色） */
+  ink: string;
   parentId?: string;
   /** 子树内（含自身分类下的）文章数量 */
   articleCount: number;
@@ -55,7 +57,7 @@ export interface GraphNode {
   kind: NodeKind;
   depth: number;
   hex: string;
-  parentId?: string;
+    parentId?: string;
   route: string;
   summary?: string;
 }
@@ -132,9 +134,11 @@ function normalizeCategory(
     children: [],
     depth,
     hex: resolveColor(colorKey, node.id === 'root' ? 'rikancha' : undefined),
+    ink: '',
     parentId,
     articleCount: 0,
   };
+  cat.ink = deepAccent(cat.hex);
   out.set(cat.id, cat);
   cat.children = (node.children ?? []).map((child, i) =>
     normalizeCategory(child, depth + 1, cat.id, i, out),
