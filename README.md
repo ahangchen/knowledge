@@ -54,6 +54,11 @@ node scripts/shot.mjs /a/<slug> x --each-viz /tmp/viz        # 每个 figure.viz
 PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright pnpm exec playwright install chromium-headless-shell
 ```
 
+## 发布
+
+- **本机 nginx**（`/var/www/knowledge`，80 端口）：`scripts/deploy.sh`，构建后原子替换并 reload。
+- **GitHub Pages**（https://ahangchen.github.io/knowledge/）：push 到 `main` 自动触发 `.github/workflows/pages.yml`。构建用 `pnpm build:pages`（资源带 `/knowledge/` 前缀，路由 `basename` 取自 `import.meta.env.BASE_URL`）；深链接靠 `public/404.html` 记下路径再跳回首页恢复。本地开发和 nginx 用普通的 `pnpm build`，两者互不影响。
+
 ## 新增一篇解读
 
 1. `scripts/new_article.sh <slug> <parent-category-id> "标题"`（或在 `content/articles/` 下手动建目录）。

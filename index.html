@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="个人知识树：知识图谱 + 知识点解读" />
     <title>知识树</title>
+    <!-- GitHub Pages 刷新 /a/<slug> 这类深链接会落到 404.html，由它记下路径再跳回来 -->
+    <script>
+      (function () {
+        var key = 'knowledge-redirect';
+        var rest = sessionStorage.getItem(key);
+        if (rest) {
+          sessionStorage.removeItem(key);
+          history.replaceState(null, '', (document.baseURI || '/') + rest.replace(/^\//, ''));
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

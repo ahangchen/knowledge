@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>知识树</title>
+    <!--
+      GitHub Pages 不支持 SPA 回退：直接打开 /knowledge/a/<slug> 会落到这里。
+      把 /knowledge/ 之后的路径记下来，跳回首页，由 index.html 里的脚本恢复路由。
+      只处理 /knowledge/ 下的路径，其他路径保持 404。
+    -->
+    <script>
+      (function () {
+        var base = '/knowledge/';
+        var path = location.pathname;
+        if (path.indexOf(base) === 0) {
+          sessionStorage.setItem('knowledge-redirect', path.slice(base.length - 1));
+          location.replace(base);
+        } else {
+          document.write('<p style="font:16px/1.6 system-ui;padding:40px">页面不存在。</p>');
+        }
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
