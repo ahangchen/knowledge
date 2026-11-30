@@ -319,8 +319,15 @@ export default function GraphView() {
     const availH = Math.max(160, size.h - inset.top - inset.bottom);
     const k = Math.min(1.15, kw, availH / spanY);
     const kk = Math.max(0.5, k);
-    const cx = inset.left + availW / 2;
+    let cx = inset.left + availW / 2;
     const cy = inset.top + availH / 2;
+    // 根节点在布局坐标的 x = 0，整棵树按 bounds 的居中摆放时，树干脚下的地面椭圆（rx = 110）
+    // 右端可能探进右下角图例：保持它在图例左侧（留 12px），不够就把整棵树往左挪
+    if (legend && !narrow) {
+      const rootX = cx - (kk * (minX + maxX)) / 2;
+      const over = rootX + kk * 110 + 12 - legend.left;
+      if (over > 0) cx -= over;
+    }
     return zoomIdentity.translate(cx - (kk * (minX + maxX)) / 2, cy - (kk * (minY + maxY)) / 2).scale(kk);
   }, [size, bounds]);
 
