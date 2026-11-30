@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import QuadtreeDemo from './QuadtreeDemo';
+import MotionOrderDemo from './MotionOrderDemo';
 
 /**
  * 交互式可视化注册表。
@@ -8,4 +9,5 @@ import QuadtreeDemo from './QuadtreeDemo';
  */
 export const vizRegistry: Record<string, ComponentType> = {
   quadtree: QuadtreeDemo,
+  motionOrder: MotionOrderDemo,
 };
