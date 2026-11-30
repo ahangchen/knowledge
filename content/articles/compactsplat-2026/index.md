@@ -5,10 +5,17 @@ parent: feedforward-3dgs
 link: https://arxiv.org/abs/2610.13177
 venue: NeurIPS 2026
 date: 2026-11-29
-authors: Bing He, Jingnan Gao, Yunuo Chen, Zhengxue Cheng, Rong Xie, Li Song, Wenjun Zhang（上海交通大学）
+authors: Bing He, Jingnan Gao, Yunuo Chen, Zhengxue Cheng, Rong Xie, Li Song, Wenjun Zhang（上海交通大学 Shanghai Jiao Tong University）
 tags: [3DGS, 前馈重建, 稀疏视角, 四叉树, 2DGS, HRRC]
 summary: "前馈 3DGS 普遍给每个像素分配一个或多个高斯，平坦墙面也要塞进成千上万个基元。CompactSplat 用输入图上的四叉树切分决定高斯放哪里、放多大：纹理复杂的地方密，平坦的地方用放大的单个高斯铺满。在 RealEstate10K 上它用 72.6k 个高斯（SurfSplat 的 55%）拿到 27.52 dB，1024² 高分辨率渲染 PSNR 25.24，比 SurfSplat 高 0.34 dB。"
 ---
+
+## 论文信息
+
+- **论文地址**：<https://arxiv.org/abs/2610.13177>（NeurIPS 2026，[OpenReview](https://openreview.net/forum?id=3sn6PeO6Ch)）
+- **代码地址**：[GitHub · hebing-sjtu/CompactSplat](https://github.com/hebing-sjtu/CompactSplat)（官方仓库，预训练权重在 [Hugging Face](https://huggingface.co/binghe-sjtu/compactsplat)）
+- **项目主页**：[hebing-sjtu.github.io/CompactSplat-website](https://hebing-sjtu.github.io/CompactSplat-website/)
+- **作者与机构**：Bing He、Jingnan Gao、Yunuo Chen、Zhengxue Cheng、Rong Xie、Li Song、Wenjun Zhang，七位作者全部来自上海交通大学（Shanghai Jiao Tong University），一作 Bing He 的邮箱是 sjtu.edu.cn 校内邮箱。<span data-fact="infer">从作者构成看，这是一篇一作主导的工作：Bing He 的 GitHub 主页显示他此前发表过 SurfSplat（ICLR 2026）与 H3D-DGS（NeurIPS 2025），官方仓库自述本文沿用 SurfSplat 的前馈重建骨干与平面先验，后面几位老师（Zhengxue Cheng、Rong Xie、Li Song、Wenjun Zhang）属于上海交大图像通信与网络工程研究所，长期做视频编码与三维视觉。</span>上海交通大学是国内 3D 视觉与视频编码研究的重要单位，这篇论文是该校在前馈 3DGS 方向上的系列工作之一。
 
 > **审稿人速览**：这篇论文的真正贡献是把「每个像素一个高斯」的刚性分配换成了「每个四叉树叶子一个高斯」，高斯数量减半而 256² 指标不掉，高分辨率渲染一致性还小涨。最大的疑点是全文没有一个组件消融，也没有和「均匀合并像素」的对照，所以内容自适应到底比单纯少放几个高斯好多少，论文没有回答。
 
