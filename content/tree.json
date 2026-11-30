@@ -10,7 +10,14 @@
         "color": "tokiwa",
         "leaf": "green",
         "description": "",
-        "children": []
+        "children": [
+          {
+            "id": "llm",
+            "name": "LLM",
+            "description": "大语言模型：从 GPT 系列的预训练、规模扩展到对齐人类指令。",
+            "children": []
+          }
+        ]
       },
       {
         "id": "video-world-model",
