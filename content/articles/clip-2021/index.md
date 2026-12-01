@@ -1,7 +1,7 @@
 ---
 title: "CLIP：用 4 亿对网络图文，把图像分类变成「哪句话配这张图」"
 slug: clip-2021
-parent: vlx
+parent: image-text-matching
 link: https://arxiv.org/abs/2103.00020
 venue: ICML 2021
 date: 2026-12-01

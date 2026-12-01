@@ -16,11 +16,26 @@
             "name": "LLM",
             "description": "大语言模型：从 GPT 系列的预训练、规模扩展到对齐人类指令。",
             "children": []
-          },
+          }
+        ]
+      },
+      {
+        "id": "multimodal",
+        "name": "多模态",
+        "color": "usugaki",
+        "leaf": "orange",
+        "description": "图像与文本等不同模态之间的联合建模：图文匹配的表征学习，以及从文本生成图像。",
+        "children": [
           {
             "id": "text-to-image",
             "name": "文生图",
-            "description": "文本到图像生成：从自回归离散 token（DALL·E）到 CLIP 隐空间 + 扩散模型（unCLIP / DALL·E 2）。",
+            "description": "文本到图像生成：从自回归离散 token（DALL·E）到扩散模型（GLIDE）与 CLIP 隐空间 + 扩散（unCLIP / DALL·E 2）。",
+            "children": []
+          },
+          {
+            "id": "image-text-matching",
+            "name": "图文匹配",
+            "description": "用对比学习把图像和文本对齐到同一嵌入空间，得到可零样本迁移的视觉语言表征。",
             "children": []
           }
         ]
