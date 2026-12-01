@@ -16,6 +16,12 @@
             "name": "LLM",
             "description": "大语言模型：从 GPT 系列的预训练、规模扩展到对齐人类指令。",
             "children": []
+          },
+          {
+            "id": "text-to-image",
+            "name": "文生图",
+            "description": "文本到图像生成：从自回归离散 token（DALL·E）到 CLIP 隐空间 + 扩散模型（unCLIP / DALL·E 2）。",
+            "children": []
           }
         ]
       },
