@@ -144,6 +144,10 @@ caption「the exact same cat on the top as a sketch on the bottom」。输入侧
 
 看最左和最右两根柱子：一年之内零样本 FID 从约 28 降到 10.39，DALL·E 的贡献是证明零样本路线能进入专用模型的区间，而不是它的绝对分数。
 
+![Figure 3：MS-COCO caption 上的样本对比，本文样本与其他方法的样本并排。本文每个样本都是对比模型从 512 个候选中选出的最佳者，caption 和样本都没有人工挑选（来自论文原文）](./images/coco_comparison.jpg)
+
+看每一行的差别：此前方法的样本里物体形状和前景背景衔接有明显伪影，DALL·E 的样本构图更合理，但细节偏糊，这是 32×32 token 网格的代价。
+
 ## 6. 多个改进中哪个最有效
 
 <span data-fact="paper">论文没有做控制变量的消融：没有固定算力下"有 dVAE vs 直接像素"、"单流 vs 分开建模"、"规模 2.8B vs 12B"的对比表。</span>能从论文内部找到的证据有三条：

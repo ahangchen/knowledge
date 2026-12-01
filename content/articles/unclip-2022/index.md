@@ -175,6 +175,8 @@ caption「a teddy bear on a skateboard in times square」。第一步，冻结�
 
 看左右两边的差别：GLIDE 更常把红色和蓝色放到正确的方块上，unCLIP 更多混淆。这不是解码器的问题，Figure 15 说明连重建都会混，问题出在嵌入本身。
 
+![Figure 17：unCLIP 对复杂场景的样本细节偏少，上为"绿色草地上湖边玩耍的狗"，下为"时代广场"（来自论文原文）](./images/details.jpg)
+
 ![Figure 16：prompt「A sign that says deep learning」的样本，文字不连贯（来自论文原文）](./images/text_rendering.jpg)
 
 审稿人视角的额外质疑：
